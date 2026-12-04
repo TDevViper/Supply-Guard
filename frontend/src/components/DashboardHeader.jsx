@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function DashboardHeader({ onSearch, onRefresh, refreshing }) {
   return (
     <div style={{ position:'fixed', top:56, left:0, right:0, zIndex:50, background:'var(--nav-bg)', backdropFilter:'blur(20px)', borderBottom:'1px solid var(--border)', padding:'10px 2rem', display:'flex', alignItems:'center', gap:16 }}>
