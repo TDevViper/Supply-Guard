@@ -1,0 +1,52 @@
+const BASE = '/api'
+
+// Used ONLY when the backend is unreachable. The UI is told (mock: true) so it can say so.
+export const MOCK_NEWS = [
+  { id: 1, title: 'Major flood disrupts Yangtze River ports in China', country: 'China', risk: 'high', category: 'weather', time: 'demo', method: 'mock' },
+  { id: 2, title: 'Dock workers strike at Rotterdam port', country: 'Netherlands', risk: 'high', category: 'transport', time: 'demo', method: 'mock' },
+  { id: 3, title: 'Taiwan Strait tensions rise amid military drills', country: 'Taiwan', risk: 'high', category: 'war', time: 'demo', method: 'mock' },
+  { id: 4, title: 'Monsoon delays affect India logistics networks', country: 'India', risk: 'medium', category: 'weather', time: 'demo', method: 'mock' },
+  { id: 5, title: 'Ukraine grain export corridor partially restored', country: 'Ukraine', risk: 'medium', category: 'war', time: 'demo', method: 'mock' },
+  { id: 6, title: 'US-Mexico border delays ease after negotiations', country: 'United States', risk: 'low', category: 'politics', time: 'demo', method: 'mock' },
+]
+
+export const MOCK_RISK = [
+  { country: 'China', risk: 'high', category: 'weather', event: 'Flood + port disruption', lat: 35.86, lng: 104.19, total_events: 1, counts: { high: 1, medium: 0, low: 0 }, score: 100 },
+  { country: 'Netherlands', risk: 'high', category: 'transport', event: 'Dock worker strike', lat: 52.13, lng: 5.29, total_events: 1, counts: { high: 1, medium: 0, low: 0 }, score: 100 },
+  { country: 'Taiwan', risk: 'high', category: 'war', event: 'Military tensions', lat: 23.69, lng: 120.96, total_events: 1, counts: { high: 1, medium: 0, low: 0 }, score: 100 },
+  { country: 'India', risk: 'medium', category: 'weather', event: 'Monsoon delays', lat: 20.59, lng: 78.96, total_events: 1, counts: { high: 0, medium: 1, low: 0 }, score: 67 },
+  { country: 'Ukraine', risk: 'medium', category: 'war', event: 'Grain corridor partially restored', lat: 48.37, lng: 31.16, total_events: 1, counts: { high: 0, medium: 1, low: 0 }, score: 67 },
+  { country: 'United States', risk: 'low', category: 'politics', event: 'Border delay easing', lat: 37.09, lng: -95.71, total_events: 1, counts: { high: 0, medium: 0, low: 1 }, score: 33 },
+]
+
+async function getJSON(path) {
+  const res = await fetch(`${BASE}${path}`)
+  if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}`)
+  return res.json()
+}
+
+/** Fetch feed + country risks together. `mock` is true when the backend couldn't be reached. */
+export async function fetchDashboard() {
+  try {
+    const [news, risks] = await Promise.all([getJSON('/news'), getJSON('/risk')])
+    return { news, risks, mock: false }
+  } catch (err) {
+    console.warn('Backend unavailable, showing demo data:', err)
+    return { news: MOCK_NEWS, risks: MOCK_RISK, mock: true }
+  }
+}
+
+export async function fetchStatus() {
+  try { return await getJSON('/status') } catch { return null }
+}
+
+/** Throws on failure so the chat can show a real error. */
+export async function sendChat(message, history) {
+  const res = await fetch(`${BASE}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, history }),
+  })
+  if (!res.ok) throw new Error(`chat -> HTTP ${res.status}`)
+  return res.json() // { reply, method }
+}
