@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import RiskAlertBanner from './components/RiskAlertBanner';
 import DashboardHeader from './components/DashboardHeader';
 import RiskMap from './components/RiskMap';
@@ -54,6 +55,7 @@ const App = () => {
   const [risks, setRisks] = useState([]);
   const [trend, setTrend] = useState(null);
   const [changes, setChanges] = useState(null);
+  const [exposure, setExposure] = useState(null);
   const [mock, setMock] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,8 +71,8 @@ const App = () => {
     inFlight.current = true;
     setRefreshing(true);
     try {
-      const { news, risks: riskData, trend: trendData, changes: changesData, mock: isMock } = await fetchDashboard();
-      setHeadlines(news); setRisks(riskData); setTrend(trendData); setChanges(changesData); setMock(isMock);
+      const { news, risks: riskData, trend: trendData, changes: changesData, exposure: exposureData, mock: isMock } = await fetchDashboard();
+      setHeadlines(news); setRisks(riskData); setTrend(trendData); setChanges(changesData); setExposure(exposureData); setMock(isMock);
       setLastUpdated(new Date());
       setFlash(true); setTimeout(() => setFlash(false), 800);
       if (manual) toast(isMock ? 'Backend unreachable — showing demo data' : 'Intelligence updated ✓', isMock ? 'warning' : 'success');
@@ -173,7 +175,7 @@ const App = () => {
           <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 14 }}>
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', overflow: 'hidden', minWidth: 0 }}>
               <div style={{ padding: '14px 16px 8px', fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2 }}>🌍 GLOBAL RISK MAP</div>
-              <RiskMap risks={risks} />
+              <RiskMap risks={risks} suppliers={exposure?.suppliers || []} />
             </div>
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: 16, minWidth: 0 }}>
               <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 12 }}>📊 RISK SCORE BY REGION</div>
@@ -198,6 +200,28 @@ const App = () => {
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', minWidth: 0 }}>
               <ChangesPanel changes={changes} mock={mock} />
             </div>
+          </div>
+          <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>
+                🏭 SUPPLY CHAIN EXPOSURE
+              </div>
+              {exposure && exposure.suppliers.length > 0 ? (
+                <div style={{ fontSize: 13, color: 'var(--text)' }}>
+                  <strong style={{ color: exposure.exposure_score > 0 ? RISK_COLOR.high : RISK_COLOR.low, fontFamily: 'Space Mono,monospace' }}>
+                    {exposure.exposure_score}%
+                  </strong>{' '}
+                  of spend in high-risk regions · {exposure.flagged_suppliers} flagged supplier(s) · {exposure.flagged_routes} flagged route(s)
+                </div>
+              ) : (
+                <div style={{ fontSize: 13, color: 'var(--text2)' }}>
+                  Add your suppliers and shipping routes to measure portfolio spend exposure.
+                </div>
+              )}
+            </div>
+            <Link to="/suppliers" style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)', textDecoration: 'none', border: '1px solid var(--border2)', borderRadius: 8, padding: '7px 14px' }}>
+              Manage Suppliers →
+            </Link>
           </div>
           <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px' }}>
             <CategoryChart data={categoryData} />

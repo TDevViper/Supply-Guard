@@ -25,24 +25,26 @@ async function getJSON(path) {
   return res.json()
 }
 
-/** Fetch feed, country risks, trend, and recent changes together. `mock` is true when backend is unreachable. */
+/** Fetch feed, country risks, trend, changes, and exposure together. `mock` is true when backend is unreachable. */
 export async function fetchDashboard() {
   try {
     const [news, risks] = await Promise.all([getJSON('/news'), getJSON('/risk')])
-    const [trendRes, changesRes] = await Promise.allSettled([
+    const [trendRes, changesRes, exposureRes] = await Promise.allSettled([
       getJSON('/trend?days=7'),
       getJSON('/changes'),
+      getJSON('/exposure'),
     ])
     return {
       news,
       risks,
       trend: trendRes.status === 'fulfilled' ? trendRes.value : null,
       changes: changesRes.status === 'fulfilled' ? changesRes.value : null,
+      exposure: exposureRes.status === 'fulfilled' ? exposureRes.value : null,
       mock: false,
     }
   } catch (err) {
     console.warn('Backend unavailable, showing demo data:', err)
-    return { news: MOCK_NEWS, risks: MOCK_RISK, trend: null, changes: null, mock: true }
+    return { news: MOCK_NEWS, risks: MOCK_RISK, trend: null, changes: null, exposure: null, mock: true }
   }
 }
 
@@ -84,3 +86,29 @@ export async function submitFeedback(payload) {
   if (!res.ok) throw new Error(`feedback -> HTTP ${res.status}`)
   return res.json()
 }
+
+async function mutateJSON(path, method, body) {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  if (!res.ok) {
+    let detail = `${path} -> HTTP ${res.status}`
+    try {
+      const err = await res.json()
+      if (err?.detail) detail = err.detail
+    } catch { /* keep HTTP status fallback */ }
+    throw new Error(detail)
+  }
+  if (res.status === 204) return null
+  return res.json()
+}
+
+export const fetchExposure = () => getJSON('/exposure')
+export const createSupplier = (payload) => mutateJSON('/suppliers', 'POST', payload)
+export const deleteSupplier = (id) => mutateJSON(`/suppliers/${id}`, 'DELETE')
+export const importSuppliersCsv = (csvText) => mutateJSON('/suppliers/import', 'POST', { csv_text: csvText })
+export const loadDemoSuppliers = () => mutateJSON('/suppliers/demo', 'POST')
+export const createRoute = (payload) => mutateJSON('/routes', 'POST', payload)
+export const deleteRoute = (id) => mutateJSON(`/routes/${id}`, 'DELETE')
