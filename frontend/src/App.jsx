@@ -1,21 +1,26 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
+import CountUp from 'react-countup';
 import RiskAlertBanner from './components/RiskAlertBanner';
 import DashboardHeader from './components/DashboardHeader';
-import RiskMap from './components/RiskMap';
-import CategoryChart, { buildCategoryData } from './components/CategoryChart';
-import TrendChart from './components/TrendChart';
-import ChangesPanel from './components/ChangesPanel';
 import AlertCard from './components/AlertCard';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import CountUp from 'react-countup';
-import { fetchDashboard } from './services/api';
-import AIChat from './components/AIChat';
 import Skeleton from './components/Skeleton';
 import ToastContainer, { toast } from './components/Toast';
-import { RISK_COLOR, RISK_SCORE_FALLBACK, flagFor } from './constants';
+import { fetchDashboard } from './services/api';
+import { RISK_COLOR, RISK_SCORE_FALLBACK, buildCategoryData, flagFor } from './constants';
 
-const REFRESH_MS = 30000;
+const RiskMap = lazy(() => import('./components/RiskMap'));
+const RegionRiskChart = lazy(() => import('./components/RegionRiskChart'));
+const CategoryChart = lazy(() => import('./components/CategoryChart'));
+const TrendChart = lazy(() => import('./components/TrendChart'));
+const ChangesPanel = lazy(() => import('./components/ChangesPanel'));
+const AIChat = lazy(() => import('./components/AIChat'));
+
+const WidgetFallback = ({ height = 180 }) => (
+  <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted2)', fontSize: 11, fontFamily: 'Space Mono,monospace' }}>
+    Loading module…
+  </div>
+);
 
 function AISummary({ news, mock }) {
   const high = news.filter(n => n.risk === 'high');
@@ -24,7 +29,6 @@ function AISummary({ news, mock }) {
   const countries = [...new Set(high.map(n => n.country))].slice(0, 3);
   const byAI = news.filter(n => n.method === 'ollama').length;
 
-  // Be honest about what actually classified the data.
   let provenance;
   if (mock) provenance = '⚠️ Backend unreachable — showing demo data';
   else if (news.length > 0 && byAI === news.length) provenance = `🔒 All ${news.length} headlines classified by a local AI model — no cloud data shared`;
@@ -33,7 +37,7 @@ function AISummary({ news, mock }) {
 
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid rgba(59,126,248,0.2)', borderRadius: 14, padding: '16px 20px', display: 'flex', gap: 16, alignItems: 'flex-start', boxShadow: '0 0 40px rgba(59,126,248,0.06)' }}>
-      <div style={{ minWidth: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,#3b7ef8,#06b6d4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 4px 16px rgba(59,126,248,0.3)', flexShrink: 0 }}>🤖</div>
+      <div aria-hidden="true" style={{ minWidth: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,#3b7ef8,#06b6d4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 4px 16px rgba(59,126,248,0.3)', flexShrink: 0 }}>🤖</div>
       <div>
         <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--blue)', letterSpacing: 2, marginBottom: 8 }}>AI BRIEFING</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -61,13 +65,16 @@ const App = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [riskFilter, setRiskFilter] = useState('all');
+  const [selectedCountry, setSelectedCountry] = useState(null);
+  const [focusedCountry, setFocusedCountry] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dismissedKey, setDismissedKey] = useState('');
   const [flash, setFlash] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const inFlight = useRef(false);
 
   const loadData = useCallback(async (manual = false) => {
-    if (inFlight.current) return;          // don't stack requests while the AI is busy
+    if (inFlight.current) return;
     inFlight.current = true;
     setRefreshing(true);
     try {
@@ -84,7 +91,16 @@ const App = () => {
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
-  useEffect(() => { const t = setInterval(() => loadData(), REFRESH_MS); return () => clearInterval(t); }, [loadData]);
+
+  // Live updates via Server-Sent Events instead of 30-second polling.
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return undefined;
+    const es = new EventSource('/api/stream');
+    es.addEventListener('update', () => {
+      loadData(false);
+    });
+    return () => es.close();
+  }, [loadData]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -96,7 +112,6 @@ const App = () => {
   }, [loadData]);
 
   const highCountries = useMemo(() => risks.filter(r => r.risk === 'high').map(r => r.country), [risks]);
-  // Re-show the banner only when the set of critical regions changes, not on every refresh.
   const alertKey = [...highCountries].sort().join('|');
   const showAlert = alertKey !== '' && alertKey !== dismissedKey;
 
@@ -104,8 +119,9 @@ const App = () => {
     const q = searchTerm.toLowerCase();
     return headlines.filter(h =>
       (riskFilter === 'all' || h.risk === riskFilter) &&
+      (!selectedCountry || h.country === selectedCountry) &&
       (h.title.toLowerCase().includes(q) || (h.country || '').toLowerCase().includes(q)));
-  }, [searchTerm, riskFilter, headlines]);
+  }, [searchTerm, riskFilter, selectedCountry, headlines]);
 
   const categoryData = useMemo(() => buildCategoryData(headlines), [headlines]);
   const chartData = useMemo(() => [...risks]
@@ -118,37 +134,75 @@ const App = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', outline: flash ? '1.5px solid rgba(59,126,248,0.4)' : '1.5px solid transparent', transition: 'outline 0.4s ease' }}>
       <DashboardHeader onSearch={setSearchTerm} onRefresh={() => loadData(true)} refreshing={refreshing} />
-      <main style={{ maxWidth: 1400, margin: '0 auto', padding: '124px 1.5rem 2rem', display: 'grid', gridTemplateColumns: '360px 1fr', gap: 20 }}>
+      <main className="sg-dashboard-grid">
         {showAlert && <RiskAlertBanner countries={highCountries} onClose={() => setDismissedKey(alertKey)} />}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2 }}>
               {mock ? 'DEMO FEED' : 'LIVE INTEL FEED'}
             </span>
-            <span style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted2)', background: 'var(--surface)', padding: '3px 10px', borderRadius: 20, border: '1px solid var(--border)' }}>{filteredHeadlines.length} EVENTS</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="sg-filter-toggle"
+                aria-expanded={filtersOpen}
+                aria-controls="feed-filters"
+                onClick={() => setFiltersOpen(v => !v)}
+                style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', padding: '3px 8px', borderRadius: 16, border: '1px solid var(--border2)', background: 'var(--surface)', color: 'var(--text2)', cursor: 'pointer' }}
+              >
+                Filters {filtersOpen ? '▲' : '▼'}
+              </button>
+              <span style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted2)', background: 'var(--surface)', padding: '3px 10px', borderRadius: 20, border: '1px solid var(--border)' }}>{filteredHeadlines.length} EVENTS</span>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+
+          <div id="feed-filters" className={`sg-filters-bar${filtersOpen ? '' : ' is-collapsed'}`}>
             {FILTERS.map(f => (
-              <button key={f} onClick={() => setRiskFilter(f)} style={{
-                fontSize: 10, fontFamily: 'Space Mono,monospace', letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
-                padding: '4px 10px', borderRadius: 20, background: riskFilter === f ? 'rgba(59,126,248,0.15)' : 'transparent',
-                border: `1px solid ${riskFilter === f ? 'rgba(59,126,248,0.4)' : 'var(--border)'}`,
-                color: riskFilter === f ? 'var(--blue)' : 'var(--muted2)',
-              }}>{f}</button>
+              <button
+                key={f}
+                type="button"
+                aria-pressed={riskFilter === f}
+                onClick={() => setRiskFilter(f)}
+                style={{
+                  fontSize: 10, fontFamily: 'Space Mono,monospace', letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                  padding: '4px 10px', borderRadius: 20, background: riskFilter === f ? 'rgba(59,126,248,0.15)' : 'transparent',
+                  border: `1px solid ${riskFilter === f ? 'rgba(59,126,248,0.4)' : 'var(--border)'}`,
+                  color: riskFilter === f ? 'var(--blue)' : 'var(--muted2)',
+                }}
+              >
+                {f}
+              </button>
             ))}
+            {selectedCountry && (
+              <button
+                type="button"
+                aria-label={`Clear region filter ${selectedCountry}`}
+                onClick={() => setSelectedCountry(null)}
+                style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', padding: '4px 10px', borderRadius: 20, background: 'rgba(59,126,248,0.15)', border: '1px solid var(--blue)', color: 'var(--blue)', cursor: 'pointer' }}
+              >
+                {flagFor(selectedCountry)} {selectedCountry} ×
+              </button>
+            )}
             {lastUpdated && <span style={{ marginLeft: 'auto', fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)' }}>updated {lastUpdated.toLocaleTimeString()}</span>}
           </div>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', maxHeight: 'calc(100vh - 170px)' }}>
             {filteredHeadlines.length === 0
               ? <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 11, fontFamily: 'Space Mono,monospace', padding: '3rem', letterSpacing: 2 }}>NO EVENTS FOUND</div>
-              : filteredHeadlines.map(item => <AlertCard key={item.id} item={item} />)}
+              : filteredHeadlines.map(item => (
+                <AlertCard
+                  key={item.id}
+                  item={item}
+                  onLocateCountry={country => setFocusedCountry({ country, ts: Date.now() })}
+                />
+              ))}
           </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <AISummary news={headlines} mock={mock} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
+          <div className="sg-stats-3">
             {[
               { key: 'high', label: 'Critical Regions', value: stats.high, color: RISK_COLOR.high, icon: '🔴', upBad: true },
               { key: 'medium', label: 'Elevated Risk', value: stats.medium, color: RISK_COLOR.medium, icon: '🟡', upBad: true },
@@ -172,33 +226,38 @@ const App = () => {
               );
             })}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 14 }}>
+          <div className="sg-split-2">
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', overflow: 'hidden', minWidth: 0 }}>
-              <div style={{ padding: '14px 16px 8px', fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2 }}>🌍 GLOBAL RISK MAP</div>
-              <RiskMap risks={risks} suppliers={exposure?.suppliers || []} />
+              <div style={{ padding: '14px 16px 8px', fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2 }}>
+                🌍 GLOBAL RISK MAP {selectedCountry ? `· FILTERED: ${selectedCountry.toUpperCase()}` : ''}
+              </div>
+              <Suspense fallback={<WidgetFallback height={340} />}>
+                <RiskMap
+                  risks={risks}
+                  suppliers={exposure?.suppliers || []}
+                  selectedCountry={selectedCountry}
+                  onSelectCountry={c => setSelectedCountry(prev => prev === c ? null : c)}
+                  focusedCountry={focusedCountry}
+                />
+              </Suspense>
             </div>
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: 16, minWidth: 0 }}>
               <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 12 }}>📊 RISK SCORE BY REGION</div>
-              <div style={{ height: 280 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} layout="vertical" margin={{ left: 0, right: 8 }}>
-                    <XAxis type="number" domain={[0, 100]} hide />
-                    <YAxis type="category" dataKey="name" interval={0} tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'Space Mono,monospace' }} width={130} />
-                    <Tooltip cursor={{ fill: 'rgba(100,116,139,0.1)' }}
-                      formatter={(v, _, p) => [`${p.payload.rawRisk.toUpperCase()} · ${v}/100 · ${p.payload.events} event(s)`, 'Risk']}
-                      contentStyle={{ background: 'var(--surface2)', border: '1px solid var(--border2)', borderRadius: 8, fontSize: 11, color: 'var(--text)' }} />
-                    <Bar dataKey="score" radius={[0, 6, 6, 0]}>{chartData.map((e, i) => <Cell key={i} fill={RISK_COLOR[e.rawRisk]} />)}</Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <Suspense fallback={<WidgetFallback height={280} />}>
+                <RegionRiskChart data={chartData} />
+              </Suspense>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="sg-grid-2">
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', minWidth: 0 }}>
-              <TrendChart trend={trend} mock={mock} />
+              <Suspense fallback={<WidgetFallback />}>
+                <TrendChart trend={trend} mock={mock} />
+              </Suspense>
             </div>
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', minWidth: 0 }}>
-              <ChangesPanel changes={changes} mock={mock} />
+              <Suspense fallback={<WidgetFallback />}>
+                <ChangesPanel changes={changes} mock={mock} />
+              </Suspense>
             </div>
           </div>
           <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
@@ -224,11 +283,15 @@ const App = () => {
             </Link>
           </div>
           <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px' }}>
-            <CategoryChart data={categoryData} />
+            <Suspense fallback={<WidgetFallback />}>
+              <CategoryChart data={categoryData} />
+            </Suspense>
           </div>
         </div>
       </main>
-      <AIChat />
+      <Suspense fallback={null}>
+        <AIChat />
+      </Suspense>
       <ToastContainer />
       <footer style={{ padding: '2rem', textAlign: 'center' }}>
         <p style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2 }}>SUPPLYGUARD · AI-POWERED RISK ARCHITECTURE · 2026</p>

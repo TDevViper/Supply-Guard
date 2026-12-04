@@ -48,9 +48,9 @@ export default function Home() {
     <div style={{ paddingTop:56, minHeight:'100vh', background:'var(--bg)', overflow:'hidden', position:'relative' }}>
       <div style={{ position:'fixed', inset:0, zIndex:0, pointerEvents:'none', backgroundImage:'linear-gradient(rgba(59,126,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,126,248,0.03) 1px,transparent 1px)', backgroundSize:'48px 48px' }} />
       <div style={{ position:'fixed', top:'10%', left:'50%', transform:'translateX(-50%)', width:600, height:300, borderRadius:'50%', background:'radial-gradient(ellipse,rgba(59,126,248,0.07) 0%,transparent 70%)', pointerEvents:'none', zIndex:0 }} />
-      <div style={{ position:'relative', zIndex:1, display:'grid', gridTemplateColumns:'1fr 1fr', minHeight:'calc(100vh - 56px)', alignItems:'center', maxWidth:1400, margin:'0 auto', padding:'0 3rem' }}>
+      <div className="sg-home-grid">
 
-        <div style={{ padding:'3rem 3rem 3rem 0', opacity:visible?1:0, transform:visible?'none':'translateY(24px)', transition:'all 0.7s ease' }}>
+        <div style={{ padding:'2rem 1rem 2rem 0', opacity:visible?1:0, transform:visible?'none':'translateY(24px)', transition:'all 0.7s ease', minWidth:0 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:8, marginBottom:'2rem', background:'rgba(59,126,248,0.08)', border:'1px solid rgba(59,126,248,0.2)', padding:'5px 14px 5px 8px', borderRadius:50, fontSize:11, fontFamily:'Space Mono,monospace', color:'var(--blue)', letterSpacing:1 }}>
             <span style={{ width:6, height:6, borderRadius:'50%', background:'var(--green)', boxShadow:'0 0 8px var(--green)', animation:'pulse 2s infinite' }} />
             AI-POWERED RISK INTELLIGENCE
@@ -74,7 +74,7 @@ export default function Home() {
               View Live Feed
             </button>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:20 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(100px,1fr))', gap:16 }}>
             {STATS.map((s,i)=>(
               <div key={s.label} style={{ opacity:visible?1:0, transform:visible?'none':'translateY(10px)', transition:`all 0.5s ease ${0.3+i*0.1}s` }}>
                 <div style={{ fontFamily:'Syne,sans-serif', fontSize:24, fontWeight:900, color:'var(--blue)', letterSpacing:-1 }}>{s.value}</div>
@@ -84,7 +84,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div style={{ position:'relative', height:'100vh', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', perspective:'1200px' }}>
+        <div style={{ position:'relative', minHeight:460, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', perspective:'1200px', minWidth:0 }}>
 
           {/* 3D Video Globe Card */}
           <div style={{

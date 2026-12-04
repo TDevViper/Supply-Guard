@@ -293,3 +293,29 @@ describe('Alerts page', () => {
     )
   })
 })
+
+describe('AlertCard source link and map focus', () => {
+  it('renders external source article link and triggers map locate callback', () => {
+    const onLocateCountry = vi.fn()
+    render(
+      <AlertCard
+        item={{
+          id: 9,
+          title: 'Red Sea shipping reroutes',
+          country: 'Middle East',
+          risk: 'high',
+          category: 'war',
+          time: '2026-12-04',
+          url: 'https://example.com/article/1',
+        }}
+        onLocateCountry={onLocateCountry}
+      />
+    )
+    const link = screen.getByRole('link', { name: /Open source article/ })
+    expect(link).toHaveAttribute('href', 'https://example.com/article/1')
+    expect(link).toHaveAttribute('target', '_blank')
+
+    fireEvent.click(screen.getByText('Red Sea shipping reroutes'))
+    expect(onLocateCountry).toHaveBeenCalledWith('Middle East')
+  })
+})

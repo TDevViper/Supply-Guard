@@ -11,6 +11,7 @@ class NewsEvent(BaseModel):
     category:     str            # weather / war / transport / politics
     time:         Optional[str] = "recent"
     source:       Optional[str] = ""
+    url:          str = ""
     method:       str = "rules"  # ollama / rules  - how it was classified
     explanation:  str = ""
     cluster_id:   Optional[int] = None

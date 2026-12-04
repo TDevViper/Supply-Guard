@@ -12,7 +12,7 @@ DEFAULT_LIMIT = 30
 
 _SELECT_NEWS_SQL = """
 SELECT h.id, h.title, c.country, c.risk, c.category,
-       h.published_at AS time, h.source, c.method,
+       h.published_at AS time, h.source, h.url, c.method,
        c.explanation,
        COALESCE(h.cluster_id, h.id) AS cluster_id,
        counts.source_count AS source_count
