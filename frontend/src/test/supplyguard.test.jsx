@@ -6,6 +6,7 @@ import RiskAlertBanner from '../components/RiskAlertBanner'
 import TrendChart from '../components/TrendChart'
 import ChangesPanel from '../components/ChangesPanel'
 import AlertCard from '../components/AlertCard'
+import Suppliers from '../pages/Suppliers'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -159,5 +160,81 @@ describe('AlertCard', () => {
       '/api/feedback',
       expect.objectContaining({ method: 'POST' })
     )
+  })
+})
+
+describe('Suppliers page', () => {
+  it('validates supplier form locally and displays CSV import row errors', async () => {
+    const emptyExposure = {
+      exposure_score: 0,
+      total_spend_share: 0,
+      high_spend: 0,
+      medium_spend: 0,
+      low_spend: 0,
+      flagged_suppliers: 0,
+      flagged_routes: 0,
+      suppliers: [],
+      routes: [],
+    }
+    const afterImportExposure = {
+      ...emptyExposure,
+      exposure_score: 25,
+      total_spend_share: 25,
+      high_spend: 25,
+      flagged_suppliers: 1,
+      suppliers: [
+        {
+          id: 1,
+          name: 'Acme Chips',
+          country: 'Taiwan',
+          city: 'Hsinchu',
+          category: 'semiconductors',
+          spend_share: 25,
+          risk: 'high',
+          matching_events: 1,
+          alternatives: [{ country: 'France', risk: 'low', score: 20 }],
+          created_at: '2026-12-04T00:00:00Z',
+        },
+      ],
+    }
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
+      if (url === '/api/exposure' && !opts) {
+        const calls = fetchSpy.mock.calls.filter(([u]) => u === '/api/exposure').length
+        return { ok: true, status: 200, json: async () => (calls <= 1 ? emptyExposure : afterImportExposure) }
+      }
+      if (url === '/api/suppliers/import' && opts?.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            imported: 1,
+            skipped: 1,
+            errors: ['Row 3: spend_share must be between 0 and 100'],
+            suppliers: afterImportExposure.suppliers,
+          }),
+        }
+      }
+      return { ok: true, status: 200, json: async () => ({}) }
+    })
+
+    render(<Suppliers />)
+    await screen.findByText('Suppliers, Routes & Exposure')
+
+    // Invalid form spend_share > 100 triggers local validation without POST /api/suppliers.
+    fireEvent.change(screen.getByLabelText('Supplier name'), { target: { value: 'Bad Co' } })
+    fireEvent.change(screen.getByLabelText('Supplier country'), { target: { value: 'China' } })
+    fireEvent.change(screen.getByLabelText('Spend share'), { target: { value: '150' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Supplier' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Spend share must be a number between 0 and 100.')
+
+    // CSV import shows clear error for malformed row and updates table with valid row.
+    fireEvent.change(screen.getByLabelText('Supplier CSV'), {
+      target: { value: 'name,country,city,category,spend_share\nAcme Chips,Taiwan,Hsinchu,semiconductors,25\nBad,Japan,Tokyo,chips,200' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }))
+
+    expect(await screen.findByText('Row 3: spend_share must be between 0 and 100')).toBeInTheDocument()
+    expect(await screen.findByText('Acme Chips')).toBeInTheDocument()
   })
 })

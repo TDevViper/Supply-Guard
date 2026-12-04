@@ -103,3 +103,82 @@ class FeedbackRecord(BaseModel):
     corrected_country:  Optional[str] = None
     note:               str = ""
     created_at:         str
+
+
+class SupplierCreate(BaseModel):
+    name:        str
+    country:     str
+    city:        str = ""
+    category:    str = "general"
+    spend_share: float
+
+
+class SupplierOut(BaseModel):
+    id:          int
+    name:        str
+    country:     str
+    city:        str
+    category:    str
+    spend_share: float
+    created_at:  str
+
+
+class RouteCreate(BaseModel):
+    name:        str = ""
+    origin:      str
+    destination: str
+    via_points:  list[str] = []
+
+
+class RouteOut(BaseModel):
+    id:          int
+    name:        str
+    origin:      str
+    destination: str
+    via_points:  list[str]
+    created_at:  str
+
+
+class AlternativeRegion(BaseModel):
+    country: str
+    risk:    str
+    score:   int
+
+
+class SupplierExposure(SupplierOut):
+    risk:            str
+    lat:             Optional[float] = None
+    lng:             Optional[float] = None
+    matching_events: int
+    top_event:       Optional[str] = None
+    alternatives:    list[AlternativeRegion] = []
+
+
+class RouteExposure(RouteOut):
+    risk:            str
+    flagged_via:     list[str] = []
+    matching_events: int
+    top_event:       Optional[str] = None
+
+
+class ExposureSummary(BaseModel):
+    exposure_score:    float
+    total_spend_share: float
+    high_spend:        float
+    medium_spend:      float
+    low_spend:         float
+    flagged_suppliers: int
+    flagged_routes:    int
+    suppliers:         list[SupplierExposure]
+    routes:            list[RouteExposure]
+
+
+class CsvImportRequest(BaseModel):
+    csv_text: str
+
+
+class CsvImportResult(BaseModel):
+    imported:  int
+    skipped:   int
+    errors:    list[str]
+    suppliers: list[SupplierOut]

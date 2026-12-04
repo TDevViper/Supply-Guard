@@ -19,10 +19,11 @@ function useTheme() {
   return theme
 }
 
-export default function RiskMap({ risks }) {
+export default function RiskMap({ risks, suppliers = [] }) {
   const theme = useTheme()
   const mapped = risks.filter(r => r.lat != null && r.lng != null)
   const unmapped = risks.length - mapped.length
+  const mappedSuppliers = suppliers.filter(s => s.lat != null && s.lng != null)
   // draw low first so critical markers sit on top
   const ordered = [...mapped].sort((a, b) => ['low', 'medium', 'high'].indexOf(a.risk) - ['low', 'medium', 'high'].indexOf(b.risk))
 
@@ -45,6 +46,17 @@ export default function RiskMap({ risks }) {
             </Popup>
           </CircleMarker>
         ))}
+        {mappedSuppliers.map((s, idx) => (
+          <CircleMarker key={`sup-${s.id}`} center={[s.lat + (idx % 3) * 0.45, s.lng + (idx % 2) * 0.45]}
+            radius={6}
+            pathOptions={{ color: '#38bdf8', fillColor: RISK_COLOR[s.risk] || '#38bdf8', fillOpacity: 0.9, weight: 2 }}>
+            <Popup>
+              <strong>🏭 {s.name}</strong><br />
+              {flagFor(s.country)} {s.city ? `${s.city}, ` : ''}{s.country}<br />
+              <small>{s.spend_share}% spend · {s.category} · <span style={{ color: RISK_COLOR[s.risk], fontWeight: 700 }}>{s.risk.toUpperCase()}</span></small>
+            </Popup>
+          </CircleMarker>
+        ))}
       </MapContainer>
 
       <div style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 500, display: 'flex', gap: 10, alignItems: 'center',
@@ -55,6 +67,11 @@ export default function RiskMap({ risks }) {
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: RISK_COLOR[k] }} />{k}
           </span>
         ))}
+        {mappedSuppliers.length > 0 && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', border: '2px solid #38bdf8' }} />supplier
+          </span>
+        )}
         {unmapped > 0 && <span style={{ color: 'var(--muted2)' }}>· {unmapped} region(s) without a map point</span>}
       </div>
     </div>
