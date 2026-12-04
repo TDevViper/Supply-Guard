@@ -66,9 +66,32 @@ def _migration_2(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_headlines_cluster_id ON headlines(cluster_id)")
 
 
+def _migration_3(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(classifications)").fetchall()}
+    if "explanation" not in cols:
+        conn.execute("ALTER TABLE classifications ADD COLUMN explanation TEXT NOT NULL DEFAULT ''")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            headline_id INTEGER NOT NULL REFERENCES headlines(id) ON DELETE CASCADE,
+            predicted_risk TEXT NOT NULL,
+            predicted_category TEXT NOT NULL,
+            predicted_country TEXT NOT NULL,
+            corrected_risk TEXT,
+            corrected_category TEXT,
+            corrected_country TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+
+
 MIGRATIONS: list[tuple[int, callable]] = [
     (1, _migration_1),
     (2, _migration_2),
+    (3, _migration_3),
 ]
 
 

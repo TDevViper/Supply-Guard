@@ -8,7 +8,12 @@ from app.services import nlp_service
 
 def test_ollama_clean_json(fake_ollama):
     state, _ = fake_ollama
-    state["response_text"] = json.dumps({"risk": "high", "category": "weather", "country": "China"})
+    state["response_text"] = json.dumps({
+        "risk": "high",
+        "category": "weather",
+        "country": "China",
+        "reason": "Severe river flooding disrupts Chinese port cargo.",
+    })
 
     res = nlp_service.classify_headline("Flooding hits Shanghai port")
     assert res == {
@@ -16,6 +21,7 @@ def test_ollama_clean_json(fake_ollama):
         "category": "weather",
         "country": "China",
         "method": "ollama",
+        "explanation": "Severe river flooding disrupts Chinese port cargo.",
     }
 
 

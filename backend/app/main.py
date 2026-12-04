@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes.chat import router as chat_router
+from app.routes.feedback import router as feedback_router
 from app.routes.health import router as health_router
 from app.routes.news import router as news_router
 from app.routes.risk import router as risk_router
@@ -37,7 +38,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (news_router, risk_router, chat_router, health_router, trend_router):
+for r in (news_router, risk_router, chat_router, health_router, trend_router, feedback_router):
     app.include_router(r, prefix="/api")
 
 

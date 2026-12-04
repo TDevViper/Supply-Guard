@@ -22,7 +22,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
       - name: Lint backend (ruff)
-        run: ruff check app tests
+        run: ruff check app scripts tests
       - name: Test backend (pytest)
         run: pytest -v
 

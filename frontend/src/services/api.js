@@ -73,3 +73,14 @@ export async function sendChat(message, history) {
   if (!res.ok) throw new Error(`chat -> HTTP ${res.status}`)
   return res.json() // { reply, method }
 }
+
+/** Submit a classification correction for future labelling. */
+export async function submitFeedback(payload) {
+  const res = await fetch(`${BASE}/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`feedback -> HTTP ${res.status}`)
+  return res.json()
+}

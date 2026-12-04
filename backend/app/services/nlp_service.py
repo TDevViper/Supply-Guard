@@ -32,12 +32,23 @@ PROMPT_TEMPLATE = """\
 Classify this supply chain news headline and return ONLY valid JSON.
 
 Output format:
-{{"risk":"high","category":"weather","country":"China"}}
+{{"risk":"high","category":"weather","country":"China","reason":"Flooding disrupts port cargo."}}
 
 Rules:
-- risk: one of high, medium, low (low = good news or no disruption)
+- risk: one of high, medium, low (low = good news, recovery, or no disruption)
 - category: one of weather, war, transport, politics
 - country: the main country/region mentioned ("Global" if unclear)
+- reason: 1 short sentence explaining the classification
+
+Examples:
+Headline: Major flood disrupts Yangtze River ports in China
+JSON: {{"risk":"high","category":"weather","country":"China","reason":"Severe flooding disrupts Chinese river port operations."}}
+
+Headline: Port congestion eases after new shift agreement in Los Angeles
+JSON: {{"risk":"low","category":"transport","country":"United States","reason":"New labor agreement eases congestion at US port."}}
+
+Headline: New tariff policy threatens electronics trade in Vietnam
+JSON: {{"risk":"medium","category":"politics","country":"Vietnam","reason":"Tariff policy creates moderate trade disruption risk for Vietnam."}}
 
 Headline: {headline}
 
@@ -130,11 +141,13 @@ def _normalise(data: dict, headline: str) -> dict:
     country = canonical_country(str(data.get("country", "")))
     if country == "Global":                 # model shrugged: try the text itself
         country = rules["country"]
+    reason = str(data.get("reason", "")).strip()
     return {
-        "risk":     risk if risk in RISKS else rules["risk"],
-        "category": cat if cat in CATEGORIES else rules["category"],
-        "country":  country,
-        "method":   "ollama",
+        "risk":        risk if risk in RISKS else rules["risk"],
+        "category":    cat if cat in CATEGORIES else rules["category"],
+        "country":     country,
+        "method":      "ollama",
+        "explanation": reason or rules["explanation"],
     }
 
 
@@ -143,32 +156,102 @@ def _normalise(data: dict, headline: str) -> dict:
 def _words(*stems: str) -> re.Pattern:
     return re.compile(r"\b(?:" + "|".join(stems) + r")\b", re.I)
 
-_WEATHER = _words("flood\\w*", "typhoon\\w*", "hurricane\\w*", "earthquake\\w*", "wildfire\\w*",
-                  "storm\\w*", "drought\\w*", "monsoon\\w*", "cyclone\\w*", "tsunami\\w*", "heatwave\\w*")
-_WAR     = _words("war", "conflict\\w*", "military", "attack\\w*", "missile\\w*", "invasion",
-                  "cyber\\s*attack\\w*", "cyber", "blockade\\w*", "troops", "airstrike\\w*")
-_TRANSPORT = _words("strike\\w*", "ports?", "shipping", "logistics", "transport\\w*", "freight",
-                    "container\\w*", "canal", "congestion", "rail\\w*", "trucking", "airline\\w*")
-_POLITICS = _words("sanction\\w*", "tariff\\w*", "trade", "election\\w*", "reform\\w*", "regulation\\w*",
-                   "bans?", "banned", "banning", "embargo\\w*", "political", "agreement\\w*", "policy")
-_NEGATIVE = _words("disrupt\\w*", "threaten\\w*", "delay\\w*", "halt\\w*", "block(?:s|ed|ing|ade)?", "shut\\w*",
-                   "hits?", "hitting", "crisis", "shortage\\w*", "surge\\w*", "collapse\\w*", "suspend\\w*", "strike\\w*")
-_POSITIVE = _words("boost\\w*", "improv\\w*", "eas(?:e|es|ed|ing)", "restor\\w*", "resum\\w*",
-                   "recover\\w*", "accelerat\\w*", "reopen\\w*", "breakthrough")
+
+_WEATHER = _words(
+    "flood\\w*", "typhoon\\w*", "hurricane\\w*", "earthquake\\w*", "wildfire\\w*",
+    "storm\\w*", "drought\\w*", "monsoon\\w*", "cyclone\\w*", "tsunami\\w*", "heatwave\\w*",
+    "weather", "winter", "clear\\s+skies", "rain\\w*",
+)
+_WAR = _words(
+    "war", "conflict\\w*", "military", "attack\\w*", "missile\\w*", "invasion",
+    "cyber\\s*attack\\w*", "cyber\\s*intrusion\\w*", "cybersecurity", "cyber",
+    "ransomware", "drone\\s*strike\\w*", "shelling", "blockade\\w*", "troops",
+    "airstrike\\w*", "truce", "ceasefire", "peace", "security\\s+(?:alert|blockade)\\w*",
+)
+_TRANSPORT = _words(
+    "strike\\w*", "ports?", "shipping", "logistics", "transport\\w*", "freight",
+    "container\\w*", "canal", "congestion", "rail\\w*", "trucking", "airline\\w*",
+    "berths?", "warehouse\\w*", "cargo",
+)
+_POLITICS = _words(
+    "sanction\\w*", "tariff\\w*", "trade", "election\\w*", "reform\\w*", "regulation\\w*",
+    "regulatory", "customs", "bans?", "banned", "banning", "embargo\\w*", "political",
+    "agreement\\w*", "policy", "quotas?", "unrest",
+)
+_NEGATIVE = _words(
+    "disrupt\\w*", "threaten\\w*", "delay\\w*", "halt\\w*", "block(?:s|ed|ing|ade)?", "shut\\w*",
+    "hits?", "hitting", "crisis", "shortage\\w*", "surge\\w*", "collapse\\w*", "suspend\\w*",
+    "strike\\w*", "slow\\w*", "bottleneck\\w*", "paralyz\\w*", "grounding", "strain\\w*",
+    "tighten\\w*", "unrest", "damage\\w*", "stall\\w*",
+)
+_SOFTEN = _words(
+    "smoke", "minor", "weaken\\w*", "lift(?:s|ed|ing)?", "cleanup", "escort",
+    "downgraded", "partially", "persist",
+)
+_POSITIVE = _words(
+    "boost\\w*", "improv\\w*", "eas(?:e|es|ed|ing)", "restor\\w*", "resum\\w*",
+    "recover\\w*", "accelerat\\w*", "reopen\\w*", "breakthrough", "steady", "stable",
+    "stabiliz\\w*", "clear(?:s|ed|ing)?", "expands?", "expansion", "drop\\w*",
+    "upgrade\\w*", "resilience", "balanced", "approval", "peace", "favorable",
+    "mild", "clear\\s+skies", "zero\\s+disruptions?", "normal",
+)
+_CLEAR_GOOD = _words(
+    "favorable", "mild", "clear\\s+skies", "peace", "upgrade\\w*", "resilience",
+    "expands?", "boost\\w*", "accelerates?",
+)
 
 
 def _fallback(headline: str) -> dict:
     h = headline or ""
-    weather, war = bool(_WEATHER.search(h)), bool(_WAR.search(h))
-    transport, politics = bool(_TRANSPORT.search(h)), bool(_POLITICS.search(h))
-    neg, pos = bool(_NEGATIVE.search(h)), bool(_POSITIVE.search(h))
+    weather_m = _WEATHER.findall(h)
+    war_m = _WAR.findall(h)
+    transport_m = _TRANSPORT.findall(h)
+    politics_m = _POLITICS.findall(h)
+    neg_m = _NEGATIVE.findall(h)
+    soft_m = _SOFTEN.findall(h)
+    pos_m = _POSITIVE.findall(h)
+    clear_good_m = _CLEAR_GOOD.findall(h)
 
-    category = ("weather" if weather else "war" if war else
-                "transport" if transport else "politics" if politics else "transport")
-    hazard = weather or war or bool(re.search(r"\bstrike", h, re.I))
+    weather, war = bool(weather_m), bool(war_m)
+    transport, politics = bool(transport_m), bool(politics_m)
+    # "zero disruptions" shouldn't count "disruptions" as negative.
+    effective_neg = [w for w in neg_m if not re.search(rf"\bzero\s+{re.escape(w)}\b", h, re.I)]
+    neg, pos = bool(effective_neg), bool(pos_m)
 
-    if hazard and not pos:
+    # Strong politics cues win over incidental transport nouns (e.g. customs/policy/regulatory + port/import).
+    strong_politics = bool(re.search(r"\b(?:politic\w*|policy|regulat\w*|customs|tariff\w*|sanction\w*|embargo\w*|bans?|banned|trade\s+(?:agreement|deal|pact|dispute|summit))\b", h, re.I))
+    if weather:
+        category = "weather"
+        cat_kw = weather_m
+    elif war:
+        category = "war"
+        cat_kw = war_m
+    elif strong_politics:
+        category = "politics"
+        cat_kw = politics_m
+    elif transport:
+        category = "transport"
+        cat_kw = transport_m
+    elif politics:
+        category = "politics"
+        cat_kw = politics_m
+    else:
+        category = "transport"
+        cat_kw = []
+
+    hazard = bool(
+        re.search(
+            r"\b(?:flood|typhoon|hurricane|earthquake|wildfire|storm|drought|monsoon|cyclone|tsunami|heatwave|war|conflict|military|attack|missile|invasion|cyber\s*attack|cyber\s*intrusion|ransomware|drone\s*strike|shelling|blockade|troops|airstrike|strike)\w*\b",
+            h,
+            re.I,
+        )
+    )
+    softened = bool(soft_m) or (category == "weather" and bool(re.search(r"\bslow\w*\b", h, re.I)) and not re.search(r"\b(?:halt|shut|slam|wash|damage|force)\w*\b", h, re.I))
+
+    if hazard and not pos and not softened:
         risk = "high"
+    elif hazard and clear_good_m and not effective_neg:
+        risk = "low"
     elif hazard or (neg and not pos):
         risk = "medium"
     elif pos:
@@ -176,5 +259,32 @@ def _fallback(headline: str) -> dict:
     else:
         risk = "low" if not (transport or politics) else "medium"
 
-    return {"risk": risk, "category": category,
-            "country": find_country_in_text(h), "method": "rules"}
+    country = find_country_in_text(h)
+    reasons = []
+    if cat_kw:
+        uniq = list(dict.fromkeys(k.lower() for k in cat_kw))[:3]
+        reasons.append(f"Matched {category} keywords ({', '.join(uniq)})")
+    else:
+        reasons.append(f"Defaulted to {category} (no specific domain keyword matched)")
+    if risk == "high":
+        reasons.append("active hazard/disruption without mitigating signals")
+    elif hazard and (pos or softened):
+        signals = list(dict.fromkeys(k.lower() for k in (pos_m + soft_m)))[:2]
+        reasons.append(f"hazard moderated by easing/softening signal ({', '.join(signals) or 'moderate phrasing'})")
+    elif effective_neg and not pos:
+        uniq_n = list(dict.fromkeys(k.lower() for k in effective_neg))[:2]
+        reasons.append(f"disruption indicator ({', '.join(uniq_n)})")
+    elif pos:
+        uniq_p = list(dict.fromkeys(k.lower() for k in pos_m))[:2]
+        reasons.append(f"positive/stabilizing signal ({', '.join(uniq_p)})")
+    else:
+        reasons.append("neutral wording")
+    reasons.append(f"region: {country}")
+
+    return {
+        "risk": risk,
+        "category": category,
+        "country": country,
+        "method": "rules",
+        "explanation": "; ".join(reasons),
+    }

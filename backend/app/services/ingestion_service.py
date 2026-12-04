@@ -111,8 +111,8 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                     model_name = nlp_service.OLLAMA_MODEL if cls["method"] == "ollama" else "rules"
                     conn.execute(
                         """
-                        INSERT INTO classifications (headline_id, risk, category, country, method, model, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO classifications (headline_id, risk, category, country, method, model, explanation, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             row_id,
@@ -121,6 +121,7 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                             cls["country"],
                             cls["method"],
                             model_name,
+                            cls.get("explanation", ""),
                             now,
                         ),
                     )
