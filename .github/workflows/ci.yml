@@ -68,3 +68,25 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run Playwright E2E
         run: cd frontend && npm run test:e2e
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start backend & frontend containers
+        run: docker compose up -d --build backend frontend
+      - name: Wait for frontend & backend health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/status >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Run container smoke script
+        run: python3 scripts/smoke.py --base-url http://localhost:3000 --backend-url http://localhost:8000
+      - name: Tear down containers
+        if: always()
+        run: docker compose down -v

@@ -3,10 +3,7 @@ import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaf
 import 'leaflet/dist/leaflet.css'
 import { RISK_COLOR, flagFor } from '../constants'
 
-const TILES = {
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-}
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 function useTheme() {
   const read = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
@@ -45,10 +42,10 @@ export default function RiskMap({
   const ordered = [...mapped].sort((a, b) => ['low', 'medium', 'high'].indexOf(a.risk) - ['low', 'medium', 'high'].indexOf(b.risk))
 
   return (
-    <div style={{ position: 'relative', height: 340, isolation: 'isolate', borderRadius: '0 0 16px 16px', overflow: 'hidden' }}>
+    <div className={theme === 'dark' ? 'sg-map-dark' : ''} style={{ position: 'relative', height: 340, isolation: 'isolate', borderRadius: '0 0 16px 16px', overflow: 'hidden' }}>
       <MapContainer center={[25, 15]} zoom={2} minZoom={2} maxZoom={6} worldCopyJump scrollWheelZoom={false}
         style={{ height: '100%', width: '100%', background: 'var(--bg2)' }}>
-        <TileLayer key={theme} url={TILES[theme]} attribution='&copy; OpenStreetMap contributors &copy; CARTO' />
+        <TileLayer url={TILE_URL} attribution='&copy; OpenStreetMap contributors' />
         <MapFocusController focusedCountry={focusedCountry} mapped={mapped} />
         {ordered.map(r => {
           const isSelected = selectedCountry === r.country

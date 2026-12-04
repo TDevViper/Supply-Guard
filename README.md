@@ -1,214 +1,170 @@
 # 🚚 SupplyGuard
 
-## AI-Powered Supply Chain Risk Monitoring & Analysis Platform
+**AI-Powered Supply Chain Risk Monitoring, Exposure & Alerting Platform**
 
-SupplyGuard is an intelligent supply chain monitoring platform designed to identify, analyze, and visualize potential risks affecting global supply chains. The platform combines AI-driven analysis, real-time data processing, interactive visualizations, and geographic risk mapping to help organizations make informed decisions.
-
----
-
-# 🎯 Problem Statement
-
-Global supply chains are vulnerable to disruptions caused by geopolitical events, natural disasters, transportation issues, market fluctuations, and operational bottlenecks.
-
-Traditional monitoring systems often struggle to provide centralized, real-time visibility into these risks.
-
-SupplyGuard addresses this challenge by providing:
-
-- Risk identification and analysis
-- Interactive risk visualization
-- Geographic monitoring
-- AI-assisted decision support
-- Real-time supply chain insights
+SupplyGuard monitors global supply-chain disruptions from live news feeds (RSS, optional NewsAPI / GDELT) or bundled sample data, classifies each headline using a local [Ollama](https://ollama.com) model with a deterministic rule-based fallback, clusters duplicate stories, tracks 7-day history in SQLite, maps supplier & route spend exposure, and dispatches watchlist alerts.
 
 ---
 
-# ✨ Features
+## 📸 Screenshots
 
-## Risk Monitoring
+### Landing & Live Threat Feed
+![Home](screenshots/home.png)
 
-- Identify potential supply chain disruptions
-- Analyze risk severity levels
-- Monitor critical supply chain events
+### Risk Intelligence Dashboard
+![Dashboard](screenshots/dashboard.png)
 
-## AI-Powered Analysis
+### Suppliers, Routes & Exposure
+![Suppliers](screenshots/suppliers.png)
 
-- Automated risk assessment
-- Intelligent insight generation
-- Data-driven decision support
-
-## Interactive Dashboards
-
-- Risk metrics visualization
-- Trend analysis
-- Performance monitoring
-
-## Geographic Visualization
-
-- Interactive maps
-- Global supply chain visibility
-- Regional risk tracking
-
-## Modern User Interface
-
-- Responsive design
-- Real-time data presentation
-- Interactive visual components
+### Watchlist Alerts & History
+![Alerts](screenshots/alerts.png)
 
 ---
 
-# 🛠 Tech Stack
-
-## Frontend
-
-- React.js
-- Vite
-- Tailwind CSS
-- React Router
-- Recharts
-- Leaflet / react-leaflet (risk map)
-
-## Backend
-
-- FastAPI
-- Python
-
-## AI & Analytics
-
-- Machine Learning
-- Risk Analysis Engine
-- Data Processing Pipelines
-
-## APIs
-
-- REST API Architecture
-
----
-
-# 🏗 System Architecture
+## 🏗 System Architecture
 
 ```text
-User
-  ↓
-React Frontend
-  ↓
-REST API Layer
-  ↓
-FastAPI Backend
-  ↓
-Risk Analysis Services
-  ↓
-Data Processing & Analytics
-  ↓
-Visualization & Insights
+  News Sources (RSS / NewsAPI / GDELT / sample_news.json)
+        │
+        ▼
+  Ingestion Scheduler ──► Deduplication & Clustering ──► Classifier (Ollama or Rules)
+        │                                                       │
+        ▼                                                       ▼
+  SSE (/api/stream) ◄─────── SQLite (headlines, trends, suppliers, alerts)
+        │                                                       │
+        ▼                                                       ▼
+  React + Vite UI (Map, Charts, Suppliers, Alerts, AI Analyst Chat)
 ```
 
 ---
 
-# 📂 Project Structure
+## 🚀 Quick Start (Docker Compose — One Command)
+
+Requirements: Docker & Docker Compose.
 
 ```bash
-frontend/src/
-├── components/   # map, charts, chat, cards
-├── pages/        # Home
-├── services/     # api.js
-└── constants.js  # colours, flags, icons
-
-backend/app/
-├── routes/       # news, risk, chat, status
-├── services/     # nlp (Ollama + rules), news, risk engine, chat, geo
-├── models/
-├── data/
-└── main.py
-```
-
----
-
-# 🚀 Installation Guide
-
-## Clone Repository
-
-```bash
-git clone https://github.com/arpit7799/SupplyGuard.git
+git clone <your-repo-url> SupplyGuard
 cd SupplyGuard
+cp backend/.env.example backend/.env   # optional: customize keys / alerts
+docker compose up --build
 ```
 
-## Backend Setup
+- **App UI**: http://localhost:3000 (Nginx serves the built frontend and proxies `/api` + SSE `/api/stream` to the backend)
+- **API Docs**: http://localhost:8000/docs
 
+**Optional local LLM inside Compose:**
+```bash
+docker compose exec ollama ollama pull phi3:mini
+```
+Without Ollama pulled or running, SupplyGuard automatically falls back to its deterministic rule-based classifier and analyst chat (and clearly states `"rule-based"` in the UI).
+
+---
+
+## 🛠 Local Development Setup
+
+### 1. Backend (FastAPI + SQLite)
 ```bash
 cd backend
-python -m venv venv
+python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env            # optional: add NEWS_API_KEY, change the Ollama model
+pip install -r requirements-dev.txt
+cp .env.example .env            # optional
 uvicorn app.main:app --reload
 ```
+Backend runs at `http://127.0.0.1:8000` (Swagger UI at `/docs`).
 
-Backend runs on `http://localhost:8000` (interactive docs at `/docs`).
-
-**Optional - local AI.** Install [Ollama](https://ollama.com) and run `ollama pull phi3:mini`.
-Without it SupplyGuard still works: headlines are classified by a rule-based fallback, and the UI
-says which method was used.
-
-**Optional - live news.** Put a free [NewsAPI](https://newsapi.org) key in `backend/.env`.
-Without it, `backend/app/data/sample_news.json` is used.
-
-## Frontend Setup
-
+### 2. Frontend (React + Vite)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+Frontend runs at `http://localhost:3000` and proxies `/api` to `http://127.0.0.1:8000`.
 
-Frontend runs on `http://localhost:3000` and proxies `/api` to the backend.
+### 3. Verify Everything
+```bash
+# Backend lint + tests
+cd backend && venv/bin/ruff check app scripts tests && venv/bin/pytest -v
+
+# Frontend lint + unit tests + build + bundle size budget
+cd frontend && npm run lint && npm test && npm run build && npm run check:bundle
+
+# Smoke test all 19 endpoints against running servers
+python3 scripts/smoke.py --base-url http://localhost:3000 --backend-url http://127.0.0.1:8000
+
+# Playwright E2E suite
+cd frontend && npm run test:e2e
+```
 
 ---
 
-# 🔌 API Endpoints
+## ⚙️ Configuration (`backend/.env`)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NEWS_API_KEY` | `""` | Optional [NewsAPI](https://newsapi.org) API key |
+| `NEWS_CACHE_TTL` | `300` | Source cache TTL in seconds |
+| `RSS_FEEDS` | 3 shipping/logistics feeds | Comma-separated RSS/Atom URLs, or `none` |
+| `ENABLE_GDELT` | `false` | Set `true` to enable GDELT DOC 2.0 queries |
+| `DISABLE_LIVE_SOURCES` | `0` | Set `1` to force bundled `sample_news.json` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama server URL |
+| `OLLAMA_MODEL` | `phi3:mini` | Ollama model name |
+| `OLLAMA_TIMEOUT` | `60` | Ollama HTTP timeout in seconds |
+| `OLLAMA_WORKERS` | `4` | Concurrent headline classification workers |
+| `DATABASE_PATH` | `app/data/supplyguard.sqlite3` | SQLite file path |
+| `FETCH_INTERVAL_SECONDS` | `300` | Background ingestion interval in seconds |
+| `INGEST_LIMIT` | `100` | Max headlines ingested per cycle |
+| `ALERT_WEBHOOK_URL` | `""` | Slack/Telegram/JSON webhook URL (secret) |
+| `SMTP_HOST` / `SMTP_PORT` | `""` / `587` | SMTP server for email alerts |
+| `SMTP_USER` / `SMTP_PASS` | `""` | SMTP credentials (never commit) |
+| `ALERT_EMAIL_TO` | `""` | Alert recipient email address |
+| `CORS_ORIGINS` | `localhost:3000,5173` | Allowed origins for direct API calls |
+
+---
+
+## 🔌 API Reference
 
 | Method | Path | Description |
-| ------ | ---- | ----------- |
-| GET | `/` | Health check |
-| GET | `/api/news?limit=30` | Headlines with `risk`, `category`, `country`, and `method` (`ollama` / `rules`) |
-| GET | `/api/risk?limit=30` | Highest-risk event per country, with counts, coordinates and a 0-100 `score` |
-| POST | `/api/chat` | AI analyst. Body: `{"message": "...", "history": []}` |
-| GET | `/api/status` | News source and AI availability |
+| --- | --- | --- |
+| `GET` | `/` | Health check |
+| `GET` | `/api/status` | Active news sources, source health, and Ollama status |
+| `GET` | `/api/news?limit=30` | Deduplicated headlines with `risk`, `category`, `country`, `explanation`, `cluster_id`, `source_count` |
+| `GET` | `/api/risk?limit=30` | Per-country risk summary, coordinates, counts, and 0–100 pressure score |
+| `GET` | `/api/trend?days=7` | Daily `high`/`medium`/`low` counts and region deltas vs yesterday |
+| `GET` | `/api/changes?since=...` | Region risk transitions and new high-risk events since ISO timestamp |
+| `GET` | `/api/stream` | Server-Sent Events stream pushing ingestion updates |
+| `POST` | `/api/chat` | Analyst chat (`{"message": "...", "history": []}`) |
+| `POST` / `GET` | `/api/feedback` | Submit or list user classification corrections |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/suppliers` | Supplier CRUD (`spend_share` validated `0..100` total) |
+| `POST` | `/api/suppliers/import` | Bulk CSV supplier import with per-row error reporting |
+| `POST` | `/api/suppliers/demo` | Load the 10-supplier demo portfolio |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/routes` | Shipping route & chokepoint CRUD |
+| `GET` | `/api/exposure` | Portfolio high-risk spend exposure, flagged routes, and alternative regions |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/alerts/rules` | Watchlist alert rule management |
+| `GET` | `/api/alerts/history` | Triggered alert delivery history |
+| `POST` | `/api/alerts/evaluate` | Evaluate alert rules against new events |
+| `POST` | `/api/alerts/digest` | Deliver queued daily-digest alerts |
 
 ---
 
-# 🔮 Future Improvements
+## 📊 Classifier Evaluation
 
-- Real-time event streaming
-- Predictive risk forecasting
-- LLM-powered supply chain assistant
-- Multi-user authentication
-- Enterprise dashboard
-- Cloud deployment
-- Alerting and notification system
-- Advanced AI analytics
+Measured against 120 hand-labelled headlines ([labelled.csv](backend/tests/data/labelled.csv)) using [evaluate.py](backend/scripts/evaluate.py):
+- **Rule-based classifier**: `95.0%` risk accuracy, `97.5%` category accuracy, `100.0%` country accuracy (`92.5%` joint exact match), improved from the initial `84.2% / 89.2% / 97.5%` baseline and guarded by CI thresholds.
+- See [reports/eval-2026-12-04.md](backend/reports/eval-2026-12-04.md) for confusion matrices and per-class precision/recall.
 
 ---
 
-# 📸 Screenshots
+## ⚠️ Known Limitations
 
-## Dashboard
-
-![Dashboard](screenshots/dashboard.png)
-
-## Risk Analysis View
-
-![Risk Analysis](screenshots/risk-analysis.png)
-
-## Global Risk Map
-
-![Global Risk Map](screenshots/global-map.png)
+- **No authentication / multi-tenancy**: designed as a single-tenant local or team deployment backed by SQLite.
+- **Ollama inference speed**: classifying dozens of unseen headlines via a local LLM on CPU can take tens of seconds on the first run; subsequent loads read directly from SQLite (`<20ms`) while new ingestion runs in the background.
+- **Source rate limits & offline mode**: live RSS/NewsAPI/GDELT feeds require internet access and may enforce rate limits; when offline or unconfigured, SupplyGuard falls back to `backend/app/data/sample_news.json`.
+- **Rule-based fallback boundaries**: keyword rules achieve `95.0%` risk accuracy on the benchmark dataset, but novel phrasing or sarcasm benefits from enabling local Ollama.
 
 ---
 
-# 👨‍💻 Author
+## 📄 License
 
-**Arpit Pandey**
-
-Computer Science & Engineering Student
-
-AI • Software Engineering • Full Stack Development
+MIT — see [LICENSE](LICENSE).

@@ -4,10 +4,10 @@ import { fetchDashboard } from '../services/api'
 import { flagFor } from '../constants'
 
 const STATS = [
-  { value:'10K+', label:'Headlines Analyzed' },
-  { value:'190',  label:'Countries Monitored' },
-  { value:'99%',  label:'Uptime' },
-  { value:'<1s',  label:'Detection Speed' },
+  { value:'25+',   label:'Mapped Regions' },
+  { value:'95%',   label:'Rule Risk Accuracy' },
+  { value:'<20ms', label:'SQLite API Read' },
+  { value:'4',     label:'Risk Categories' },
 ]
 const FALLBACK_EVENTS = [
   { flag:'🇨🇳', country:'China',   event:'Port shutdown — Yangtze flooding',    risk:'high',   time:'2m ago' },
@@ -60,7 +60,7 @@ export default function Home() {
             <span style={{ background:'linear-gradient(135deg,#3b7ef8,#06b6d4)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>before they hit.</span>
           </h1>
           <p style={{ fontSize:16, color:'var(--text2)', lineHeight:1.8, marginBottom:'2.5rem', maxWidth:400 }}>
-            Real-time AI scans global headlines, classifies threats by severity, and maps disruptions across 190 countries.
+            Local AI or rule-based classification scans supply chain headlines, explains each rating, and maps disruptions across 25+ tracked regions.
           </p>
           <div style={{ display:'flex', gap:12, marginBottom:'3rem' }}>
             <button onClick={()=>navigate('/dashboard')} style={{ padding:'13px 28px', background:'linear-gradient(135deg,#3b7ef8,#06b6d4)', color:'#fff', border:'none', borderRadius:10, fontSize:14, fontWeight:700, boxShadow:'0 8px 32px rgba(59,126,248,0.35)', cursor:'pointer', transition:'all 0.2s' }}

@@ -120,6 +120,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   flex-wrap: wrap;
 }
 
+.sg-map-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(75%);
+}
+
 @media (max-width: 960px) {
   .sg-dashboard-grid {
     grid-template-columns: 1fr;
