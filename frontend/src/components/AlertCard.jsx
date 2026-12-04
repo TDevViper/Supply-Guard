@@ -22,6 +22,12 @@ export default function AlertCard({ item }) {
           <span style={{ textTransform:'capitalize' }}>{item.category}</span>
           <span style={{ color:'var(--muted)' }}>·</span>
           <span>{item.time}</span>
+          {(item.source_count || 1) > 1 && (
+            <>
+              <span style={{ color:'var(--muted)' }}>·</span>
+              <span style={{ color:'var(--blue)', fontWeight:700 }}>{item.source_count} sources</span>
+            </>
+          )}
         </div>
       </div>
       <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, flexShrink:0 }}>

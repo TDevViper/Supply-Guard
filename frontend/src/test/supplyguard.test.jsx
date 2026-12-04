@@ -5,6 +5,7 @@ import { flagFor } from '../constants'
 import RiskAlertBanner from '../components/RiskAlertBanner'
 import TrendChart from '../components/TrendChart'
 import ChangesPanel from '../components/ChangesPanel'
+import AlertCard from '../components/AlertCard'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -103,5 +104,24 @@ describe('ChangesPanel', () => {
     expect(screen.getByText(/MEDIUM → HIGH/)).toBeInTheDocument()
     expect(screen.getByText('NEW HIGH')).toBeInTheDocument()
     expect(screen.getAllByText(/Flood hits port/).length).toBe(2)
+  })
+})
+
+describe('AlertCard', () => {
+  it('shows source count badge when clustered across multiple sources', () => {
+    render(
+      <AlertCard
+        item={{
+          id: 1,
+          title: 'Major flood disrupts Yangtze ports',
+          country: 'China',
+          risk: 'high',
+          category: 'weather',
+          time: '2026-12-04',
+          source_count: 3,
+        }}
+      />
+    )
+    expect(screen.getByText('3 sources')).toBeInTheDocument()
   })
 })

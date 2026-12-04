@@ -11,9 +11,18 @@ DEFAULT_LIMIT = 30
 
 _SELECT_NEWS_SQL = """
 SELECT h.id, h.title, c.country, c.risk, c.category,
-       h.published_at AS time, h.source, c.method
+       h.published_at AS time, h.source, c.method,
+       COALESCE(h.cluster_id, h.id) AS cluster_id,
+       counts.source_count AS source_count
 FROM headlines h
 JOIN classifications c ON c.headline_id = h.id
+JOIN (
+    SELECT COALESCE(cluster_id, id) AS cid,
+           MIN(id) AS rep_id,
+           COUNT(*) AS source_count
+    FROM headlines
+    GROUP BY COALESCE(cluster_id, id)
+) counts ON h.id = counts.rep_id
 ORDER BY h.fetched_at DESC, h.id ASC
 LIMIT ?
 """

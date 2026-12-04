@@ -58,8 +58,17 @@ def _migration_1(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_2(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(headlines)").fetchall()}
+    if "cluster_id" not in cols:
+        conn.execute("ALTER TABLE headlines ADD COLUMN cluster_id INTEGER")
+    conn.execute("UPDATE headlines SET cluster_id = id WHERE cluster_id IS NULL")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_headlines_cluster_id ON headlines(cluster_id)")
+
+
 MIGRATIONS: list[tuple[int, callable]] = [
     (1, _migration_1),
+    (2, _migration_2),
 ]
 
 

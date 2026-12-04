@@ -1,0 +1,16 @@
+{
+  "articles": [
+    {
+      "title": "Red Sea shipping reroutes around Africa amid blockade warnings",
+      "url": "https://example.com/gdelt/red-sea",
+      "domain": "maritime-news.example",
+      "seendate": "20261204T093000Z"
+    },
+    {
+      "title": "Semiconductor plant in Taiwan resumes full production",
+      "url": "https://example.com/gdelt/taiwan-fab",
+      "domain": "techwire.example",
+      "seendate": "20261204T060000Z"
+    }
+  ]
+}

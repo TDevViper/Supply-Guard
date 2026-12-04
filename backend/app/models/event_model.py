@@ -4,14 +4,16 @@ from pydantic import BaseModel
 
 
 class NewsEvent(BaseModel):
-    id:       int
-    title:    str
-    country:  str
-    risk:     str            # high / medium / low
-    category: str            # weather / war / transport / politics
-    time:     Optional[str] = "recent"
-    source:   Optional[str] = ""
-    method:   str = "rules"  # ollama / rules  - how it was classified
+    id:           int
+    title:        str
+    country:      str
+    risk:         str            # high / medium / low
+    category:     str            # weather / war / transport / politics
+    time:         Optional[str] = "recent"
+    source:       Optional[str] = ""
+    method:       str = "rules"  # ollama / rules  - how it was classified
+    cluster_id:   Optional[int] = None
+    source_count: int = 1
 
 
 class RiskCounts(BaseModel):

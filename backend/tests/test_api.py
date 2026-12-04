@@ -14,7 +14,8 @@ def test_root_and_status(disable_ollama):
         st = client.get("/api/status")
         assert st.status_code == 200
         body = st.json()
-        assert body["news_source"] in ("sample", "newsapi")
+        assert body["news_source"] in ("sample", "newsapi", "rss")
+        assert isinstance(body["sources"], list)
         assert set(body["ai"].keys()) == {"model", "url", "available"}
 
 
@@ -25,7 +26,10 @@ def test_news_schema_and_limit_validation(disable_ollama):
         items = res.json()
         assert len(items) == 10
         for item in items:
-            assert set(item.keys()) == {"id", "title", "country", "risk", "category", "time", "source", "method"}
+            assert set(item.keys()) == {
+                "id", "title", "country", "risk", "category", "time", "source", "method", "cluster_id", "source_count"
+            }
+            assert item["source_count"] >= 1
             assert item["risk"] in ("high", "medium", "low")
             assert item["category"] in ("weather", "war", "transport", "politics")
             assert item["method"] in ("rules", "ollama")

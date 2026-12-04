@@ -65,6 +65,7 @@ def get_trend(days: int = 7, reference_date: date | None = None) -> dict:
             FROM headlines h
             JOIN classifications c ON c.headline_id = h.id
             WHERE substr(h.fetched_at, 1, 10) >= ? AND substr(h.fetched_at, 1, 10) <= ?
+              AND h.id IN (SELECT MIN(id) FROM headlines GROUP BY COALESCE(cluster_id, id))
             """,
             (start_str, end_str),
         ).fetchall()

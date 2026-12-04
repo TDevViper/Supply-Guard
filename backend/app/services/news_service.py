@@ -1,74 +1,76 @@
-import json
+"""Multi-source headline fetching with per-source isolation and sample fallback."""
+from __future__ import annotations
+
 import os
 import threading
-import time
-from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+from app.services.sources import SampleSource, Source, build_default_sources
 
 load_dotenv()
 
-NEWS_API_KEY   = os.getenv("NEWS_API_KEY", "").strip()
-NEWS_CACHE_TTL = int(os.getenv("NEWS_CACHE_TTL", "300"))   # seconds; protects NewsAPI's free quota
-SAMPLE_PATH    = Path(__file__).parent.parent / "data" / "sample_news.json"
+NEWS_API_KEY = os.getenv("NEWS_API_KEY", "").strip()
+NEWS_CACHE_TTL = int(os.getenv("NEWS_CACHE_TTL", "300"))
 
-SUPPLY_KEYWORDS = (
-    "supply chain OR port OR shipping OR logistics OR trade "
-    "OR factory OR flood OR strike OR earthquake OR tariff"
-)
-
-_cache: dict = {"at": 0.0, "items": None, "source": "sample"}
 _lock = threading.Lock()
+_last_source = "sample"
+_last_statuses: list[dict] = []
+_sample_source = SampleSource()
+
+
+def fetch_from_sources(sources: list[Source] | None = None, fallback_to_sample: bool = True) -> list[dict]:
+    """Fetch headlines from all configured sources independently.
+
+    A failing source logs its error and status without breaking other sources.
+    Falls back to sample_news.json when no live headlines are returned.
+    """
+    global _last_source, _last_statuses
+
+    active = sources if sources is not None else build_default_sources()
+    collected: list[dict] = []
+    statuses: list[dict] = []
+    used_sources: list[str] = []
+
+    for src in active:
+        try:
+            items = src.fetch()
+            statuses.append(src.status())
+            if items:
+                collected.extend(items)
+                used_sources.append(src.name)
+        except Exception as exc:
+            print(f"[NewsService] source '{src.name}' failed: {exc}")
+            statuses.append(src.status())
+
+    if not collected and fallback_to_sample:
+        collected = _sample_source.fetch()
+        statuses.append(_sample_source.status())
+        mode = "sample"
+    elif "newsapi" in used_sources and len(used_sources) == 1:
+        mode = "newsapi"
+    elif used_sources:
+        mode = "newsapi" if "newsapi" in used_sources else "rss"
+    else:
+        mode = "sample"
+
+    with _lock:
+        _last_source = mode
+        _last_statuses = statuses
+
+    return collected
 
 
 def fetch_headlines() -> list[dict]:
-    """Headlines from NewsAPI (cached), or sample_news.json when there's no key / API fails."""
-    if not NEWS_API_KEY:
-        return _load_sample()
-
-    with _lock:
-        fresh = _cache["items"] is not None and time.time() - _cache["at"] < NEWS_CACHE_TTL
-        if fresh:
-            return list(_cache["items"])
-
-    try:
-        res = requests.get(
-            "https://newsapi.org/v2/everything",
-            params={"q": SUPPLY_KEYWORDS, "language": "en", "pageSize": 50,
-                    "sortBy": "publishedAt", "apiKey": NEWS_API_KEY},
-            timeout=10,
-        )
-        res.raise_for_status()
-        items = [
-            {"title": a["title"].strip(),
-             "source": (a.get("source") or {}).get("name", ""),
-             "url": (a.get("url") or "").strip(),
-             "time": (a.get("publishedAt") or "")[:10] or "recent"}
-            for a in res.json().get("articles", [])
-            if a.get("title") and a["title"] != "[Removed]"
-        ]
-        if items:
-            with _lock:
-                _cache.update(at=time.time(), items=items, source="newsapi")
-            return list(items)
-        print("[NewsService] no articles returned; using sample data")
-    except Exception as e:
-        print(f"[NewsService] NewsAPI error: {e}; using stale cache or sample data")
-        with _lock:
-            if _cache["items"]:
-                return list(_cache["items"])
-    return _load_sample()
+    """Headlines from live sources (NewsAPI / RSS / GDELT), or sample_news.json."""
+    return fetch_from_sources()
 
 
 def news_source() -> str:
-    return "newsapi" if (NEWS_API_KEY and _cache["items"]) else "sample"
+    with _lock:
+        return _last_source
 
 
-def _load_sample() -> list[dict]:
-    with open(SAMPLE_PATH, encoding="utf-8") as f:
-        items = json.load(f)
-    return [
-        {"title": i["title"], "source": "sample", "url": i.get("url", ""), "time": i.get("time", "sample")}
-        for i in items
-    ]
+def sources_status() -> list[dict]:
+    with _lock:
+        return [dict(s) for s in _last_statuses]

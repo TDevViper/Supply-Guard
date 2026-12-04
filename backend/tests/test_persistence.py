@@ -21,8 +21,8 @@ def test_schema_version_migration_is_idempotent():
     init_db(db_path)
 
     with get_session(db_path) as conn:
-        versions = [r["version"] for r in conn.execute("SELECT version FROM schema_version").fetchall()]
-        assert versions == [1]
+        versions = [r["version"] for r in conn.execute("SELECT version FROM schema_version ORDER BY version").fetchall()]
+        assert versions == [1, 2]
 
 
 def test_duplicate_headline_produces_one_row(disable_ollama):
