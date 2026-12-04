@@ -1,5 +1,6 @@
+from __future__ import annotations
+
 import os
-import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,14 +10,16 @@ from app.routes.chat import router as chat_router
 from app.routes.health import router as health_router
 from app.routes.news import router as news_router
 from app.routes.risk import router as risk_router
+from app.services.ingestion_service import start_scheduler, stop_scheduler
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Warm the classification cache in the background so the first page load is fast.
-    from app.services.risk_engine import get_enriched_news
-    threading.Thread(target=get_enriched_news, daemon=True).start()
-    yield
+    start_scheduler()
+    try:
+        yield
+    finally:
+        stop_scheduler()
 
 
 app = FastAPI(title="SupplyGuard API", lifespan=lifespan)

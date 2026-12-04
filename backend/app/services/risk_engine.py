@@ -1,31 +1,35 @@
+from __future__ import annotations
+
 from collections import defaultdict
 
+from app.db import get_session
 from app.services.geo import coords_for
-from app.services.news_service import fetch_headlines
-from app.services.nlp_service import classify_many
+from app.services.ingestion_service import run_fetch_cycle
 
 RISK_PRIORITY = {"low": 1, "medium": 2, "high": 3}
 DEFAULT_LIMIT = 30
 
+_SELECT_NEWS_SQL = """
+SELECT h.id, h.title, c.country, c.risk, c.category,
+       h.published_at AS time, h.source, c.method
+FROM headlines h
+JOIN classifications c ON c.headline_id = h.id
+ORDER BY h.fetched_at DESC, h.id ASC
+LIMIT ?
+"""
+
 
 def get_enriched_news(limit: int = DEFAULT_LIMIT) -> list[dict]:
-    """Headlines + AI classification. One pass shared by /news and /risk
-    (classification itself is cached per headline)."""
-    headlines = [h for h in fetch_headlines()[:limit] if h.get("title", "").strip()]
-    classified = classify_many([h["title"] for h in headlines])
-    return [
-        {
-            "id":       i + 1,
-            "title":    h["title"],
-            "country":  c["country"],
-            "risk":     c["risk"],
-            "category": c["category"],
-            "time":     h.get("time", "recent"),
-            "source":   h.get("source", ""),
-            "method":   c["method"],
-        }
-        for i, (h, c) in enumerate(zip(headlines, classified))
-    ]
+    """Read classified headlines from SQLite (populating once if the DB is empty)."""
+    with get_session() as conn:
+        rows = conn.execute(_SELECT_NEWS_SQL, (limit,)).fetchall()
+
+    if not rows:
+        run_fetch_cycle()
+        with get_session() as conn:
+            rows = conn.execute(_SELECT_NEWS_SQL, (limit,)).fetchall()
+
+    return [dict(r) for r in rows]
 
 
 def calculate_risk(limit: int = DEFAULT_LIMIT) -> list[dict]:

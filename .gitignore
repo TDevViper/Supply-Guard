@@ -19,6 +19,8 @@ build/
 
 # Database
 *.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
 
 # IDE
 .vscode/

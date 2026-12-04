@@ -1,0 +1,126 @@
+"""SQLite persistence layer, session helper, and versioned schema migrations."""
+from __future__ import annotations
+
+import hashlib
+import os
+import sqlite3
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+DEFAULT_DB_PATH = Path(__file__).parent / "data" / "supplyguard.sqlite3"
+_init_lock = threading.Lock()
+
+
+def get_db_path() -> Path:
+    custom = os.getenv("DATABASE_PATH", "").strip()
+    return Path(custom) if custom else DEFAULT_DB_PATH
+
+
+def headline_hash(title: str) -> str:
+    return hashlib.sha256((title or "").strip().lower().encode("utf-8")).hexdigest()
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _migration_1(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS headlines (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '',
+            published_at TEXT NOT NULL DEFAULT '',
+            fetched_at TEXT NOT NULL,
+            hash TEXT NOT NULL UNIQUE
+        );
+
+        CREATE TABLE IF NOT EXISTS classifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            headline_id INTEGER NOT NULL UNIQUE REFERENCES headlines(id) ON DELETE CASCADE,
+            risk TEXT NOT NULL,
+            category TEXT NOT NULL,
+            country TEXT NOT NULL,
+            method TEXT NOT NULL,
+            model TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_headlines_fetched_at ON headlines(fetched_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_classifications_country ON classifications(country);
+        CREATE INDEX IF NOT EXISTS idx_classifications_risk ON classifications(risk);
+        """
+    )
+
+
+MIGRATIONS: list[tuple[int, callable]] = [
+    (1, _migration_1),
+]
+
+
+def _apply_migrations(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS schema_version (
+            version INTEGER PRIMARY KEY,
+            applied_at TEXT NOT NULL
+        )
+        """
+    )
+    applied = {row[0] for row in conn.execute("SELECT version FROM schema_version").fetchall()}
+    for version, fn in MIGRATIONS:
+        if version not in applied:
+            fn(conn)
+            conn.execute(
+                "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+                (version, utc_now_iso()),
+            )
+
+
+def _connect(path: Path) -> sqlite3.Connection:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), check_same_thread=False, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    return conn
+
+
+def init_db(db_path: Path | None = None) -> Path:
+    path = db_path or get_db_path()
+    with _init_lock:
+        conn = _connect(path)
+        try:
+            with conn:
+                _apply_migrations(conn)
+        finally:
+            conn.close()
+    return path
+
+
+@contextmanager
+def get_session(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+    path = db_path or get_db_path()
+    # Recover automatically if the DB file was removed while running.
+    if not path.exists():
+        init_db(path)
+    conn = _connect(path)
+    try:
+        has_tables = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='headlines'"
+        ).fetchone()
+        if not has_tables:
+            with conn:
+                _apply_migrations(conn)
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()

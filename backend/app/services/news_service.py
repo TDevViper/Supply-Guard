@@ -43,6 +43,7 @@ def fetch_headlines() -> list[dict]:
         items = [
             {"title": a["title"].strip(),
              "source": (a.get("source") or {}).get("name", ""),
+             "url": (a.get("url") or "").strip(),
              "time": (a.get("publishedAt") or "")[:10] or "recent"}
             for a in res.json().get("articles", [])
             if a.get("title") and a["title"] != "[Removed]"
@@ -67,4 +68,7 @@ def news_source() -> str:
 def _load_sample() -> list[dict]:
     with open(SAMPLE_PATH, encoding="utf-8") as f:
         items = json.load(f)
-    return [{"title": i["title"], "source": "sample", "time": i.get("time", "sample")} for i in items]
+    return [
+        {"title": i["title"], "source": "sample", "url": i.get("url", ""), "time": i.get("time", "sample")}
+        for i in items
+    ]
