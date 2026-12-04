@@ -25,14 +25,37 @@ async function getJSON(path) {
   return res.json()
 }
 
-/** Fetch feed + country risks together. `mock` is true when the backend couldn't be reached. */
+/** Fetch feed, country risks, trend, and recent changes together. `mock` is true when backend is unreachable. */
 export async function fetchDashboard() {
   try {
     const [news, risks] = await Promise.all([getJSON('/news'), getJSON('/risk')])
-    return { news, risks, mock: false }
+    const [trendRes, changesRes] = await Promise.allSettled([
+      getJSON('/trend?days=7'),
+      getJSON('/changes'),
+    ])
+    return {
+      news,
+      risks,
+      trend: trendRes.status === 'fulfilled' ? trendRes.value : null,
+      changes: changesRes.status === 'fulfilled' ? changesRes.value : null,
+      mock: false,
+    }
   } catch (err) {
     console.warn('Backend unavailable, showing demo data:', err)
-    return { news: MOCK_NEWS, risks: MOCK_RISK, mock: true }
+    return { news: MOCK_NEWS, risks: MOCK_RISK, trend: null, changes: null, mock: true }
+  }
+}
+
+export async function fetchTrend(days = 7) {
+  try { return await getJSON(`/trend?days=${days}`) } catch { return null }
+}
+
+export async function fetchChanges(since) {
+  try {
+    const qs = since ? `?since=${encodeURIComponent(since)}` : ''
+    return await getJSON(`/changes${qs}`)
+  } catch {
+    return null
   }
 }
 

@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { fetchDashboard, MOCK_NEWS, MOCK_RISK } from '../services/api'
 import { flagFor } from '../constants'
 import RiskAlertBanner from '../components/RiskAlertBanner'
+import TrendChart from '../components/TrendChart'
+import ChangesPanel from '../components/ChangesPanel'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -54,5 +56,52 @@ describe('RiskAlertBanner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('1 region at high risk: India')
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss alert' }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('TrendChart', () => {
+  it('shows collecting data state when fewer than 2 days exist', () => {
+    const oneDayTrend = {
+      days: 7,
+      active_days: 1,
+      series: [{ date: '2026-12-04', high: 2, medium: 3, low: 1, total: 6 }],
+    }
+    render(<TrendChart trend={oneDayTrend} mock={false} />)
+    expect(screen.getByTestId('trend-collecting')).toHaveTextContent('Collecting data…')
+    expect(screen.getByText('1 / 7 DAYS WITH DATA')).toBeInTheDocument()
+  })
+
+  it('renders chart view when 2 or more days of data exist', () => {
+    const multiDayTrend = {
+      days: 7,
+      active_days: 3,
+      series: [
+        { date: '2026-12-02', high: 1, medium: 1, low: 0, total: 2 },
+        { date: '2026-12-03', high: 0, medium: 2, low: 1, total: 3 },
+        { date: '2026-12-04', high: 2, medium: 1, low: 0, total: 3 },
+      ],
+    }
+    render(<TrendChart trend={multiDayTrend} mock={false} />)
+    expect(screen.queryByTestId('trend-collecting')).not.toBeInTheDocument()
+    expect(screen.getByText('3 / 7 DAYS WITH DATA')).toBeInTheDocument()
+  })
+})
+
+describe('ChangesPanel', () => {
+  it('renders region transitions and new high-risk events', () => {
+    const changes = {
+      since: '2026-12-03T00:00:00+00:00',
+      region_changes: [
+        { country: 'India', from_risk: 'medium', to_risk: 'high', direction: 'escalated', event: 'Flood hits port', category: 'weather' },
+      ],
+      new_high_events: [
+        { id: 10, title: 'Flood hits port', country: 'India', category: 'weather', fetched_at: '2026-12-04T08:00:00+00:00' },
+      ],
+    }
+    render(<ChangesPanel changes={changes} mock={false} />)
+    expect(screen.getByText('1 SHIFT · 1 HIGH')).toBeInTheDocument()
+    expect(screen.getByText(/MEDIUM → HIGH/)).toBeInTheDocument()
+    expect(screen.getByText('NEW HIGH')).toBeInTheDocument()
+    expect(screen.getAllByText(/Flood hits port/).length).toBe(2)
   })
 })
