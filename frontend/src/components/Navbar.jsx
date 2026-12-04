@@ -22,7 +22,7 @@ export default function Navbar() {
         </span>
       </Link>
       <div style={{ display:'flex', gap:2 }}>
-        {[['/', 'Home'], ['/dashboard', 'Dashboard'], ['/suppliers', 'Suppliers']].map(([to, label]) => (
+        {[['/', 'Home'], ['/dashboard', 'Dashboard'], ['/suppliers', 'Suppliers'], ['/alerts', 'Alerts']].map(([to, label]) => (
           <Link key={to} to={to} style={{
             padding:'6px 16px', borderRadius:8, fontSize:13, fontWeight:600,
             color: pathname===to ? 'var(--text)' : 'var(--muted2)',

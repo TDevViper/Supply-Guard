@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routes.alerts import router as alerts_router
 from app.routes.chat import router as chat_router
 from app.routes.feedback import router as feedback_router
 from app.routes.health import router as health_router
@@ -35,11 +36,11 @@ origins = [o.strip() for o in os.getenv(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
-for r in (news_router, risk_router, chat_router, health_router, trend_router, feedback_router, supply_chain_router):
+for r in (news_router, risk_router, chat_router, health_router, trend_router, feedback_router, supply_chain_router, alerts_router):
     app.include_router(r, prefix="/api")
 
 

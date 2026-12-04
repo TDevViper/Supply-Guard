@@ -112,3 +112,11 @@ export const importSuppliersCsv = (csvText) => mutateJSON('/suppliers/import', '
 export const loadDemoSuppliers = () => mutateJSON('/suppliers/demo', 'POST')
 export const createRoute = (payload) => mutateJSON('/routes', 'POST', payload)
 export const deleteRoute = (id) => mutateJSON(`/routes/${id}`, 'DELETE')
+
+export const fetchAlertRules = () => getJSON('/alerts/rules')
+export const createAlertRule = (payload) => mutateJSON('/alerts/rules', 'POST', payload)
+export const toggleAlertRule = (id, enabled) => mutateJSON(`/alerts/rules/${id}`, 'PATCH', { enabled })
+export const deleteAlertRule = (id) => mutateJSON(`/alerts/rules/${id}`, 'DELETE')
+export const fetchAlertHistory = () => getJSON('/alerts/history')
+export const evaluateAlerts = () => mutateJSON('/alerts/evaluate', 'POST')
+export const flushAlertDigest = () => mutateJSON('/alerts/digest', 'POST')

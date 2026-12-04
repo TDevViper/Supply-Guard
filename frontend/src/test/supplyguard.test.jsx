@@ -7,6 +7,7 @@ import TrendChart from '../components/TrendChart'
 import ChangesPanel from '../components/ChangesPanel'
 import AlertCard from '../components/AlertCard'
 import Suppliers from '../pages/Suppliers'
+import Alerts from '../pages/Alerts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -236,5 +237,59 @@ describe('Suppliers page', () => {
 
     expect(await screen.findByText('Row 3: spend_share must be between 0 and 100')).toBeInTheDocument()
     expect(await screen.findByText('Acme Chips')).toBeInTheDocument()
+  })
+})
+
+describe('Alerts page', () => {
+  it('renders alert rules/history and creates a new watchlist rule', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
+      if (url === '/api/alerts/rules' && !opts) {
+        return { ok: true, status: 200, json: async () => [] }
+      }
+      if (url === '/api/alerts/history') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            {
+              id: 1,
+              rule_id: 1,
+              rule_name: 'Taiwan Watch',
+              headline_id: 5,
+              event_key: 'cluster:5',
+              risk: 'high',
+              category: 'weather',
+              country: 'Taiwan',
+              title: 'Typhoon hits Taiwan',
+              channel: 'in_app',
+              status: 'logged',
+              attempts: 1,
+              error: '',
+              created_at: '2026-12-04T10:00:00+00:00',
+            },
+          ],
+        }
+      }
+      if (url === '/api/exposure') {
+        return { ok: true, status: 200, json: async () => ({ suppliers: [] }) }
+      }
+      if (url === '/api/alerts/rules' && opts?.method === 'POST') {
+        return { ok: true, status: 201, json: async () => ({ id: 2, name: 'China Watch' }) }
+      }
+      return { ok: true, status: 200, json: async () => ({}) }
+    })
+
+    render(<Alerts />)
+    expect(await screen.findByText('Typhoon hits Taiwan')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Rule name'), { target: { value: 'China Watch' } })
+    fireEvent.change(screen.getByLabelText('Watch region'), { target: { value: 'China' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }))
+
+    expect(await screen.findByText(/Alert rule created/)).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/alerts/rules',
+      expect.objectContaining({ method: 'POST' })
+    )
   })
 })

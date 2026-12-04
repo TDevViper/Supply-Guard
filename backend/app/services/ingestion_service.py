@@ -126,6 +126,14 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                         ),
                     )
                     inserted += 1
+
+        if inserted > 0:
+            try:
+                from app.services.alert_service import evaluate_alerts
+                evaluate_alerts(since=now)
+            except Exception as exc:
+                print(f"[Alerts] evaluation failed: {exc}")
+
         return inserted
 
 
