@@ -182,3 +182,61 @@ class CsvImportResult(BaseModel):
     skipped:   int
     errors:    list[str]
     suppliers: list[SupplierOut]
+
+
+class AlertRuleCreate(BaseModel):
+    name:             str
+    region:           Optional[str] = None
+    supplier_id:      Optional[int] = None
+    min_risk:         Literal["high", "medium", "low"] = "high"
+    category:         Optional[Literal["weather", "war", "transport", "politics"]] = None
+    channel:          Literal["in_app", "webhook", "email"] = "in_app"
+    cooldown_minutes: int = 60
+    digest_mode:      bool = False
+
+
+class AlertRuleUpdate(BaseModel):
+    enabled:          Optional[bool] = None
+    cooldown_minutes: Optional[int] = None
+    digest_mode:      Optional[bool] = None
+
+
+class AlertRuleOut(BaseModel):
+    id:                int
+    name:              str
+    region:            Optional[str] = None
+    supplier_id:       Optional[int] = None
+    supplier_name:     Optional[str] = None
+    min_risk:          str
+    category:          Optional[str] = None
+    channel:           str
+    cooldown_minutes:  int
+    digest_mode:       bool
+    enabled:           bool
+    last_triggered_at: Optional[str] = None
+    created_at:        str
+
+
+class AlertHistoryOut(BaseModel):
+    id:          int
+    rule_id:     int
+    rule_name:   str
+    headline_id: int
+    event_key:   str
+    risk:        str
+    category:    str
+    country:     str
+    title:       str
+    channel:     str
+    status:      str
+    attempts:    int
+    error:       str
+    created_at:  str
+
+
+class AlertEvalResult(BaseModel):
+    since:     str
+    evaluated: int
+    triggered: int
+    suppressed_cooldown: int
+    queued_digest: int

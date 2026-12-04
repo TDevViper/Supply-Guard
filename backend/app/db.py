@@ -114,11 +114,55 @@ def _migration_4(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_5(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS alert_rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            region TEXT,
+            supplier_id INTEGER REFERENCES suppliers(id) ON DELETE CASCADE,
+            min_risk TEXT NOT NULL DEFAULT 'high',
+            category TEXT,
+            channel TEXT NOT NULL DEFAULT 'in_app',
+            cooldown_minutes INTEGER NOT NULL DEFAULT 60,
+            digest_mode INTEGER NOT NULL DEFAULT 0,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            last_triggered_at TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS alert_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rule_id INTEGER NOT NULL REFERENCES alert_rules(id) ON DELETE CASCADE,
+            headline_id INTEGER NOT NULL REFERENCES headlines(id) ON DELETE CASCADE,
+            event_key TEXT NOT NULL,
+            risk TEXT NOT NULL,
+            category TEXT NOT NULL,
+            country TEXT NOT NULL,
+            title TEXT NOT NULL,
+            channel TEXT NOT NULL,
+            status TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 1,
+            error TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE(rule_id, event_key)
+        );
+
+        CREATE TABLE IF NOT EXISTS alert_state (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        """
+    )
+
+
 MIGRATIONS: list[tuple[int, callable]] = [
     (1, _migration_1),
     (2, _migration_2),
     (3, _migration_3),
     (4, _migration_4),
+    (5, _migration_5),
 ]
 
 
