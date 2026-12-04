@@ -27,8 +27,10 @@ def test_news_schema_and_limit_validation(disable_ollama):
         assert len(items) == 10
         for item in items:
             assert set(item.keys()) == {
-                "id", "title", "country", "risk", "category", "time", "source", "method", "cluster_id", "source_count"
+                "id", "title", "country", "risk", "category", "time", "source",
+                "method", "explanation", "cluster_id", "source_count",
             }
+            assert isinstance(item["explanation"], str) and len(item["explanation"]) > 0
             assert item["source_count"] >= 1
             assert item["risk"] in ("high", "medium", "low")
             assert item["category"] in ("weather", "war", "transport", "politics")

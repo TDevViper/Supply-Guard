@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from app.db import get_session
+from app.services import nlp_service
 from app.services.geo import coords_for
 from app.services.ingestion_service import run_fetch_cycle
 
@@ -12,6 +13,7 @@ DEFAULT_LIMIT = 30
 _SELECT_NEWS_SQL = """
 SELECT h.id, h.title, c.country, c.risk, c.category,
        h.published_at AS time, h.source, c.method,
+       c.explanation,
        COALESCE(h.cluster_id, h.id) AS cluster_id,
        counts.source_count AS source_count
 FROM headlines h
@@ -38,7 +40,13 @@ def get_enriched_news(limit: int = DEFAULT_LIMIT) -> list[dict]:
         with get_session() as conn:
             rows = conn.execute(_SELECT_NEWS_SQL, (limit,)).fetchall()
 
-    return [dict(r) for r in rows]
+    items = []
+    for r in rows:
+        d = dict(r)
+        if not d.get("explanation"):
+            d["explanation"] = nlp_service._fallback(d["title"])["explanation"]
+        items.append(d)
+    return items
 
 
 def calculate_risk(limit: int = DEFAULT_LIMIT) -> list[dict]:

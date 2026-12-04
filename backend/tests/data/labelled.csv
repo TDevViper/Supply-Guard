@@ -1,0 +1,121 @@
+title,risk,category,country
+Major flood disrupts Yangtze River ports in China,high,weather,China
+Severe typhoon forces factory closures across Taiwan,high,weather,Taiwan
+Magnitude 6.8 earthquake halts semiconductor production in Japan,high,weather,Japan
+Wildfire threatens rail freight corridors in Australia,high,weather,Australia
+Heavy monsoon flooding delays highway logistics in India,high,weather,India
+Hurricane slams Gulf Coast oil refineries in the United States,high,weather,United States
+Cyclone shuts down container berths in Singapore,high,weather,Singapore
+Severe storm disrupts North Sea ferry and port operations in Rotterdam,high,weather,Netherlands
+Drought lowers Rhine River water levels threatening German barge cargo,high,weather,Germany
+Flash floods wash out mountain rail links in Vietnam,high,weather,Vietnam
+Tsunami warning halts coastal port loading in Indonesia,high,weather,Indonesia
+Heatwave strains power grids for manufacturing plants in France,high,weather,France
+Typhoon forces temporary suspension of Busan port cranes in South Korea,high,weather,South Korea
+Flooding disrupts agricultural export highways in Brazil,high,weather,Brazil
+Tropical storm delays container vessels near Mexico coast,high,weather,Mexico
+Earthquake damages warehouse infrastructure in Turkey,high,weather,Turkey
+Wildfires force evacuations near logistics hubs across Europe,high,weather,Europe
+Storm surges flood coastal terminals in United Kingdom,high,weather,United Kingdom
+Monsoon rains slow inland trucking across Southeast Asia,medium,weather,Southeast Asia
+Drought conditions persist along global canal shipping lanes,medium,weather,Global
+River water levels recover along Yangtze River after floodwaters recede,medium,weather,China
+Typhoon weakens and clears shipping lanes near Taiwan,medium,weather,Taiwan
+Port operations resume in Japan after minor earthquake inspection,medium,weather,Japan
+Wildfire smoke delays air cargo flights in Australia,medium,weather,Australia
+Flood recovery eases freight bottlenecks in northern India,medium,weather,India
+Hurricane cleanup improves fuel terminal access in the United States,medium,weather,United States
+Storm warning lifted as Singapore anchorage returns to normal,medium,weather,Singapore
+Mild winter weather boosts rail freight reliability in Germany,low,weather,Germany
+Clear skies accelerate port turnaround times in Rotterdam,low,weather,Netherlands
+Favorable monsoon outlook improves crop logistics across India,low,weather,India
+Missile attack damages merchant vessel in the Red Sea,high,war,Middle East
+Naval blockade halts grain departures from Ukrainian ports,high,war,Ukraine
+Cyber attack shuts down container booking systems in Germany,high,war,Germany
+Airstrike disrupts rail supply lines near Odesa,high,war,Ukraine
+Armed conflict escalates around strategic Strait of Hormuz,high,war,Middle East
+Military drills force airspace and shipping diversions near Taiwan,high,war,Taiwan
+Ransomware attack paralyzes customs clearance terminals in United Kingdom,high,war,United Kingdom
+Drone strike hits energy export terminal in Russia,high,war,Russia
+Troops deployed near border crossings disrupt freight in Turkey,high,war,Turkey
+Cyberattack hits logistics dispatch network in the United States,high,war,United States
+Military coup threatens mining and port exports in Africa,high,war,Africa
+Cross-border shelling halts rail freight across Europe,high,war,Europe
+Cyber intrusion delays port gate operations in Australia,high,war,Australia
+Missile threats force container lines to reroute around Africa,high,war,Africa
+Invasion anniversary triggers heightened port security alerts in Ukraine,high,war,Ukraine
+Ceasefire talks ease conflict tensions near Ukraine grain corridor,medium,war,Ukraine
+Military escort stabilizes merchant transits through the Red Sea,medium,war,Middle East
+Cyber defense patch restores customs portals in Rotterdam,medium,war,Netherlands
+Security blockade partially lifted at coastal terminal in Egypt,medium,war,Egypt
+Truce negotiations resume to reopen rail routes in Middle East,medium,war,Middle East
+Port security alert downgraded as maritime traffic recovers in Taiwan,medium,war,Taiwan
+Ukraine grain export corridor expands daily vessel departures,low,war,Ukraine
+Peace agreement boosts commercial shipping confidence in Middle East,low,war,Middle East
+Cybersecurity upgrade improves resilience at Tokyo port systems,low,war,Japan
+Dock workers strike shuts down Rotterdam container terminal,high,transport,Netherlands
+Rail union strike halts freight deliveries across Germany,high,transport,Germany
+Port workers strike threatens auto exports at Busan,high,transport,South Korea
+Trucking strike blocks major highway corridors in France,high,transport,France
+Airline cargo pilots strike delays urgent electronics shipments in United States,high,transport,United States
+Maritime strike disrupts ferry and container berths in United Kingdom,high,transport,United Kingdom
+Port congestion delays container unloading in Singapore,medium,transport,Singapore
+Suez Canal vessel grounding slows transit schedules in Egypt,medium,transport,Egypt
+Rail freight bottlenecks delay coal shipments in India,medium,transport,India
+Container shortage pushes spot freight rates higher in China,medium,transport,China
+Port congestion threatens holiday retail deliveries in Los Angeles,medium,transport,United States
+Trucking capacity shortage delays factory deliveries in Mexico,medium,transport,Mexico
+Canal lock maintenance slows bulk carrier transits in Global,medium,transport,Global
+Warehouse labor dispute delays parcel sorting in Australia,medium,transport,Australia
+Shipping schedule delays hit electronics exporters in Vietnam,medium,transport,Vietnam
+Feeder vessel shortage slows island cargo links in Indonesia,medium,transport,Indonesia
+Port terminal equipment failure delays cranes in Mumbai,medium,transport,India
+High berth occupancy slows container turnaround in Shanghai,medium,transport,China
+Rail corridor repairs delay cross-border freight in Brazil,medium,transport,Brazil
+Port congestion eases after new shift agreement in Los Angeles,low,transport,United States
+Dockworkers resume full operations at Rotterdam port,low,transport,Netherlands
+New automated berths boost container throughput in Singapore,low,transport,Singapore
+Rail freight speeds improve after track upgrade in Germany,low,transport,Germany
+Shipping lines restore direct calls at Suez Canal terminals,low,transport,Egypt
+Customs clearance times recover at Tokyo cargo airport,low,transport,Japan
+Port backlog cleared ahead of schedule in Busan,low,transport,South Korea
+Trucking capacity improves across industrial hubs in Mexico,low,transport,Mexico
+Container dwell times drop as Shanghai terminal expands capacity,low,transport,China
+Quarterly earnings report shows steady freight demand in Germany,low,transport,Germany
+Annual logistics report highlights stable warehousing capacity in Brazil,low,transport,Brazil
+Air cargo volume recovers smoothly across Europe,low,transport,Europe
+New export ban disrupts critical mineral shipments from China,medium,politics,China
+Tariff hike threatens cross-border auto supply chains in Mexico,medium,politics,Mexico
+Trade sanctions tighten semiconductor equipment rules in Netherlands,medium,politics,Netherlands
+Customs regulation change delays perishable imports in United Kingdom,medium,politics,United Kingdom
+Political unrest threatens highway transport schedules in South America,medium,politics,South America
+Export embargo disrupts agricultural shipments from Russia,medium,politics,Russia
+Sudden tariff announcement delays electronics orders in Vietnam,medium,politics,Vietnam
+Import ban blocks battery raw materials in the United States,medium,politics,United States
+Election uncertainty slows infrastructure policy decisions in France,medium,politics,France
+Trade dispute stalls customs modernization talks in India,medium,politics,India
+Strict environmental regulation halts chemical plant permits in Germany,medium,politics,Germany
+Border inspection policy delays cross-border trucks in Turkey,medium,politics,Turkey
+Sanctions compliance checks slow tanker departures in Middle East,medium,politics,Middle East
+Trade policy shift threatens textile exports in Southeast Asia,medium,politics,Southeast Asia
+Trade agreement boosts bilateral commerce between India and Europe,low,politics,India
+Tariff truce eases trade tensions between United States and China,low,politics,United States
+Customs reform accelerates border clearance in Mexico,low,politics,Mexico
+New trade pact improves tariff-free manufacturing access in Vietnam,low,politics,Vietnam
+Regulatory approval reopens lithium export licenses in South America,low,politics,South America
+Trade summit agreement restores agricultural quotas in Brazil,low,politics,Brazil
+Customs digitization eases import processing in Indonesia,low,politics,Indonesia
+Bilateral trade deal boosts semiconductor cooperation in Taiwan,low,politics,Taiwan
+Sanctions waiver resumes humanitarian grain shipments to Africa,low,politics,Africa
+Policy reform accelerates green port investments in Singapore,low,politics,Singapore
+Trade agreement eases customs inspections across United Kingdom,low,politics,United Kingdom
+Quarterly financial report notes stable consumer electronics demand in Japan,low,transport,Japan
+Factory expansion boosts EV battery output in South Korea,low,transport,South Korea
+New warehouse hub opens near Mumbai industrial park,low,transport,India
+Supply chain audit report confirms zero disruptions in Australia,low,transport,Australia
+Tech conference highlights AI forecasting tools in United States,low,transport,United States
+Global shipping index holds steady amid balanced fleet supply,low,transport,Global
+Port expansion project wins funding approval in Egypt,low,transport,Egypt
+Manufacturer diversifies component sourcing across Southeast Asia,low,transport,Southeast Asia
+Clean energy microgrid stabilizes factory power in France,low,transport,France
+Annual trade report records steady container volumes in Rotterdam,low,transport,Netherlands

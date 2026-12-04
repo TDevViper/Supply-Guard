@@ -119,9 +119,45 @@ describe('AlertCard', () => {
           category: 'weather',
           time: '2026-12-04',
           source_count: 3,
+          explanation: 'Matched weather keywords (flood); region: China',
         }}
       />
     )
     expect(screen.getByText('3 sources')).toBeInTheDocument()
+  })
+
+  it('reveals explanation on click and submits feedback correction', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 1 }),
+    })
+
+    render(
+      <AlertCard
+        item={{
+          id: 7,
+          title: 'Port congestion slows cranes in Mumbai',
+          country: 'India',
+          risk: 'high',
+          category: 'transport',
+          method: 'rules',
+          time: '2026-12-04',
+          explanation: 'Matched transport keywords (port, congestion); region: India',
+        }}
+      />
+    )
+
+    fireEvent.click(screen.getByText('Port congestion slows cranes in Mumbai'))
+    expect(screen.getByText(/Matched transport keywords/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wrong rating?' }))
+    fireEvent.change(screen.getByLabelText('Corrected risk'), { target: { value: 'medium' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Saved ✓')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/feedback',
+      expect.objectContaining({ method: 'POST' })
+    )
   })
 })

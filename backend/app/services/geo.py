@@ -39,7 +39,9 @@ _ALIASES = {
     "great britain": "United Kingdom", "england": "United Kingdom",
     "korea": "South Korea", "republic of korea": "South Korea",
     "holland": "Netherlands", "the netherlands": "Netherlands",
-    "prc": "China", "mainland china": "China",
+    "prc": "China", "mainland china": "China", "chinese": "China",
+    "german": "Germany", "ukrainian": "Ukraine", "japanese": "Japan",
+    "indian": "India", "russian": "Russia", "turkish": "Turkey",
     "suez": "Egypt", "suez canal": "Egypt",
     "asia": "Southeast Asia", "south east asia": "Southeast Asia",
     "latin america": "South America",
@@ -47,7 +49,7 @@ _ALIASES = {
 }
 # well-known ports / cities / chokepoints -> country
 _PLACES = {
-    "rotterdam": "Netherlands", "amsterdam": "Netherlands", "hamburg": "Germany",
+    "rotterdam": "Netherlands", "amsterdam": "Netherlands", "hamburg": "Germany", "rhine": "Germany", "rhine river": "Germany",
     "shanghai": "China", "shenzhen": "China", "ningbo": "China", "yangtze": "China",
     "hong kong": "China", "guangzhou": "China", "beijing": "China",
     "busan": "South Korea", "yokohama": "Japan", "tokyo": "Japan", "mumbai": "India",
@@ -73,14 +75,22 @@ def coords_for(country: str) -> tuple[float | None, float | None]:
 
 
 def find_country_in_text(text: str) -> str:
-    """Best-effort country detection in free text (whole-word match)."""
+    """Best-effort country detection in free text (earliest whole-word match, longest ties)."""
     import re
     t = text.lower()
-    names = list(_BY_LOWER) + list(_PLACES) + [a for a in _ALIASES if len(a) > 3]
-    # longest first so "south america" wins over "america"
+    names = [
+        n for n in (list(_BY_LOWER) + list(_PLACES) + [a for a in _ALIASES if len(a) > 3])
+        if n not in ("global", "world", "worldwide", "unknown", "n/a", "")
+    ]
+    best_pos: int | None = None
+    best_len = -1
+    best_country = "Global"
     for n in sorted(names, key=len, reverse=True):
-        if n in ("global", "world", "worldwide", "unknown", "n/a", ""):
-            continue
-        if re.search(rf"(?<![a-z]){re.escape(n)}(?![a-z])", t):
-            return _PLACES.get(n) or canonical_country(n)
-    return "Global"
+        m = re.search(rf"(?<![a-z]){re.escape(n)}(?![a-z])", t)
+        if m:
+            pos = m.start()
+            if best_pos is None or pos < best_pos or (pos == best_pos and len(n) > best_len):
+                best_pos = pos
+                best_len = len(n)
+                best_country = _PLACES.get(n) or canonical_country(n)
+    return best_country

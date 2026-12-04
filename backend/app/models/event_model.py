@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -12,6 +12,7 @@ class NewsEvent(BaseModel):
     time:         Optional[str] = "recent"
     source:       Optional[str] = ""
     method:       str = "rules"  # ollama / rules  - how it was classified
+    explanation:  str = ""
     cluster_id:   Optional[int] = None
     source_count: int = 1
 
@@ -80,3 +81,25 @@ class ChangesResponse(BaseModel):
     since:           str
     region_changes:  list[RegionChange]
     new_high_events: list[ChangeEvent]
+
+
+class FeedbackRequest(BaseModel):
+    headline_id:        int
+    corrected_risk:     Optional[Literal["high", "medium", "low"]] = None
+    corrected_category: Optional[Literal["weather", "war", "transport", "politics"]] = None
+    corrected_country:  Optional[str] = None
+    note:               str = ""
+
+
+class FeedbackRecord(BaseModel):
+    id:                 int
+    headline_id:        int
+    title:              str
+    predicted_risk:     str
+    predicted_category: str
+    predicted_country:  str
+    corrected_risk:     Optional[str] = None
+    corrected_category: Optional[str] = None
+    corrected_country:  Optional[str] = None
+    note:               str = ""
+    created_at:         str
