@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
 const hasSystemChrome = fs.existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+const hasLocalVenv = fs.existsSync('../backend/venv/bin/uvicorn')
+const uvicornCmd = hasLocalVenv ? '../backend/venv/bin/uvicorn' : 'python3 -m uvicorn'
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,7 +16,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: '../backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000',
+      command: `${uvicornCmd} app.main:app --host 127.0.0.1 --port 8000`,
       cwd: '../backend',
       url: 'http://127.0.0.1:8000/api/status',
       reuseExistingServer: true,
