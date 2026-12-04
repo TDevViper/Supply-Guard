@@ -6,6 +6,7 @@ import threading
 
 from app.db import get_session, headline_hash, init_db, utc_now_iso
 from app.services import nlp_service
+from app.services.dedup_service import find_matching_cluster
 from app.services.news_service import fetch_headlines
 
 DEFAULT_INGEST_LIMIT = 100
@@ -62,6 +63,17 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                 [h for h, _ in deduped],
             ).fetchall()
             existing_hashes = {row["hash"] for row in existing_rows}
+            cluster_reps = [
+                (int(row["cid"]), row["title"])
+                for row in conn.execute(
+                    """
+                    SELECT COALESCE(cluster_id, id) AS cid, title
+                    FROM headlines
+                    ORDER BY id DESC
+                    LIMIT 500
+                    """
+                ).fetchall()
+            ]
 
         pending = [(h, item) for h, item in deduped if h not in existing_hashes]
         if not pending:
@@ -73,21 +85,29 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
 
         with get_session() as conn:
             for (h, item), cls in zip(pending, classified):
+                title = item["title"].strip()
+                matched_cid = find_matching_cluster(title, cluster_reps)
                 cur = conn.execute(
                     """
-                    INSERT OR IGNORE INTO headlines (title, source, url, published_at, fetched_at, hash)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT OR IGNORE INTO headlines (title, source, url, published_at, fetched_at, hash, cluster_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        item["title"].strip(),
+                        title,
                         (item.get("source") or "").strip(),
                         (item.get("url") or "").strip(),
                         (item.get("time") or "recent").strip(),
                         now,
                         h,
+                        matched_cid,
                     ),
                 )
                 if cur.rowcount == 1:
+                    row_id = cur.lastrowid
+                    cid = matched_cid if matched_cid is not None else row_id
+                    if matched_cid is None:
+                        conn.execute("UPDATE headlines SET cluster_id = ? WHERE id = ?", (cid, row_id))
+                        cluster_reps.append((cid, title))
                     model_name = nlp_service.OLLAMA_MODEL if cls["method"] == "ollama" else "rules"
                     conn.execute(
                         """
@@ -95,7 +115,7 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                         VALUES (?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
-                            cur.lastrowid,
+                            row_id,
                             cls["risk"],
                             cls["category"],
                             cls["country"],
