@@ -40,3 +40,41 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply:  str
     method: str   # ollama / rules
+
+
+class TrendPoint(BaseModel):
+    date:   str
+    high:   int = 0
+    medium: int = 0
+    low:    int = 0
+    total:  int = 0
+
+
+class TrendResponse(BaseModel):
+    days:          int
+    active_days:   int
+    series:        list[TrendPoint]
+    region_deltas: Optional[RiskCounts] = None
+
+
+class RegionChange(BaseModel):
+    country:   str
+    from_risk: str
+    to_risk:   str
+    direction: str
+    event:     str
+    category:  str
+
+
+class ChangeEvent(BaseModel):
+    id:         int
+    title:      str
+    country:    str
+    category:   str
+    fetched_at: str
+
+
+class ChangesResponse(BaseModel):
+    since:           str
+    region_changes:  list[RegionChange]
+    new_high_events: list[ChangeEvent]

@@ -10,6 +10,7 @@ from app.routes.chat import router as chat_router
 from app.routes.health import router as health_router
 from app.routes.news import router as news_router
 from app.routes.risk import router as risk_router
+from app.routes.trend import router as trend_router
 from app.services.ingestion_service import start_scheduler, stop_scheduler
 
 
@@ -36,7 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (news_router, risk_router, chat_router, health_router):
+for r in (news_router, risk_router, chat_router, health_router, trend_router):
     app.include_router(r, prefix="/api")
 
 

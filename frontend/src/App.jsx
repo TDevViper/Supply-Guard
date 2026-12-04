@@ -3,6 +3,8 @@ import RiskAlertBanner from './components/RiskAlertBanner';
 import DashboardHeader from './components/DashboardHeader';
 import RiskMap from './components/RiskMap';
 import CategoryChart, { buildCategoryData } from './components/CategoryChart';
+import TrendChart from './components/TrendChart';
+import ChangesPanel from './components/ChangesPanel';
 import AlertCard from './components/AlertCard';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import CountUp from 'react-countup';
@@ -50,6 +52,8 @@ const FILTERS = ['all', 'high', 'medium', 'low'];
 const App = () => {
   const [headlines, setHeadlines] = useState([]);
   const [risks, setRisks] = useState([]);
+  const [trend, setTrend] = useState(null);
+  const [changes, setChanges] = useState(null);
   const [mock, setMock] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,8 +69,8 @@ const App = () => {
     inFlight.current = true;
     setRefreshing(true);
     try {
-      const { news, risks: riskData, mock: isMock } = await fetchDashboard();
-      setHeadlines(news); setRisks(riskData); setMock(isMock);
+      const { news, risks: riskData, trend: trendData, changes: changesData, mock: isMock } = await fetchDashboard();
+      setHeadlines(news); setRisks(riskData); setTrend(trendData); setChanges(changesData); setMock(isMock);
       setLastUpdated(new Date());
       setFlash(true); setTimeout(() => setFlash(false), 800);
       if (manual) toast(isMock ? 'Backend unreachable — showing demo data' : 'Intelligence updated ✓', isMock ? 'warning' : 'success');
@@ -143,13 +147,28 @@ const App = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <AISummary news={headlines} mock={mock} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-            {[{ label: 'Critical Regions', value: stats.high, color: RISK_COLOR.high, icon: '🔴' }, { label: 'Elevated Risk', value: stats.medium, color: RISK_COLOR.medium, icon: '🟡' }, { label: 'Stable', value: stats.low, color: RISK_COLOR.low, icon: '🟢' }].map(s => (
-              <div key={s.label} style={{ background: 'var(--surface)', borderRadius: 14, padding: '16px 20px', border: `1px solid ${s.color}22`, borderLeft: `3px solid ${s.color}` }}>
-                <div style={{ fontSize: 11, color: s.color, fontWeight: 600, marginBottom: 8 }}>{s.icon} {s.label}</div>
-                <div style={{ fontSize: 40, fontWeight: 900, color: s.color, lineHeight: 1, fontFamily: 'Space Mono,monospace' }}><CountUp end={s.value} duration={1.2} preserveValue /></div>
-                <div style={{ fontSize: 11, color: 'var(--muted2)', marginTop: 4 }}>regions</div>
-              </div>
-            ))}
+            {[
+              { key: 'high', label: 'Critical Regions', value: stats.high, color: RISK_COLOR.high, icon: '🔴', upBad: true },
+              { key: 'medium', label: 'Elevated Risk', value: stats.medium, color: RISK_COLOR.medium, icon: '🟡', upBad: true },
+              { key: 'low', label: 'Stable', value: stats.low, color: RISK_COLOR.low, icon: '🟢', upBad: false },
+            ].map(s => {
+              const delta = trend?.region_deltas?.[s.key];
+              const deltaColor = delta == null || delta === 0 ? 'var(--muted2)' : (delta > 0) === s.upBad ? RISK_COLOR.high : RISK_COLOR.low;
+              return (
+                <div key={s.label} style={{ background: 'var(--surface)', borderRadius: 14, padding: '16px 20px', border: `1px solid ${s.color}22`, borderLeft: `3px solid ${s.color}` }}>
+                  <div style={{ fontSize: 11, color: s.color, fontWeight: 600, marginBottom: 8 }}>{s.icon} {s.label}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                    <div style={{ fontSize: 40, fontWeight: 900, color: s.color, lineHeight: 1, fontFamily: 'Space Mono,monospace' }}><CountUp end={s.value} duration={1.2} preserveValue /></div>
+                    {delta != null && (
+                      <span style={{ fontSize: 11, fontFamily: 'Space Mono,monospace', fontWeight: 700, color: deltaColor }}>
+                        {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : '• 0'} vs yest.
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--muted2)', marginTop: 4 }}>regions</div>
+                </div>
+              );
+            })}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 14 }}>
             <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', overflow: 'hidden', minWidth: 0 }}>
@@ -170,6 +189,14 @@ const App = () => {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', minWidth: 0 }}>
+              <TrendChart trend={trend} mock={mock} />
+            </div>
+            <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px', minWidth: 0 }}>
+              <ChangesPanel changes={changes} mock={mock} />
             </div>
           </div>
           <div style={{ background: 'var(--surface)', borderRadius: 16, border: '1px solid var(--border)', padding: '16px 20px' }}>
