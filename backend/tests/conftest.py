@@ -18,8 +18,9 @@ def _unused_port() -> int:
 
 
 @pytest.fixture(autouse=True)
-def reset_nlp_state(monkeypatch):
-    """Isolate NLP cache and circuit-breaker state between tests."""
+def reset_nlp_state(monkeypatch, tmp_path):
+    """Isolate NLP cache, circuit-breaker state, and SQLite DB between tests."""
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.sqlite3"))
     with nlp_service._cache_lock:
         nlp_service._cache.clear()
     nlp_service._ollama_down_until = 0.0
