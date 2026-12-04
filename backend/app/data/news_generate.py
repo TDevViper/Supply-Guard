@@ -35,7 +35,7 @@ places = [
 
 news = []
 
-for i in range(1000):
+for _i in range(1000):
     title = f"{random.choice(subjects)} {random.choice(actions)} {random.choice(objects)} {random.choice(places)}"
     news.append({"title": title})
 

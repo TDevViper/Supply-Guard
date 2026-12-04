@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import RiskAlertBanner from './components/RiskAlertBanner';
 import DashboardHeader from './components/DashboardHeader';
 import RiskMap from './components/RiskMap';
@@ -6,7 +6,7 @@ import CategoryChart, { buildCategoryData } from './components/CategoryChart';
 import AlertCard from './components/AlertCard';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import CountUp from 'react-countup';
-import { fetchDashboard, fetchStatus } from './services/api';
+import { fetchDashboard } from './services/api';
 import AIChat from './components/AIChat';
 import Skeleton from './components/Skeleton';
 import ToastContainer, { toast } from './components/Toast';
