@@ -50,15 +50,19 @@ export default function AIChat() {
 
   return (
     <>
-      <button onClick={() => setOpen(o => !o)} style={{
-        position: 'fixed', bottom: 28, right: 28, zIndex: 999,
-        width: 54, height: 54, borderRadius: '50%',
-        background: 'linear-gradient(135deg,#3b7ef8,#06b6d4)',
-        border: 'none', cursor: 'pointer', fontSize: 22,
-        boxShadow: '0 8px 32px rgba(59,126,248,0.5)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transition: 'transform 0.2s',
-      }}
+      <button
+        type="button"
+        aria-label={open ? 'Close Risk Analyst AI' : 'Open Risk Analyst AI'}
+        onClick={() => setOpen(o => !o)}
+        style={{
+          position: 'fixed', bottom: 24, right: 20, zIndex: 999,
+          width: 54, height: 54, borderRadius: '50%',
+          background: 'linear-gradient(135deg,#3b7ef8,#06b6d4)',
+          border: 'none', cursor: 'pointer', fontSize: 22,
+          boxShadow: '0 8px 32px rgba(59,126,248,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 0.2s',
+        }}
         onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
         onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
       >
@@ -74,14 +78,18 @@ export default function AIChat() {
       </button>
 
       {open && (
-        <div style={{
-          position: 'fixed', bottom: 94, right: 28, zIndex: 998,
-          width: 360, height: 480,
-          background: 'var(--surface)', border: '1px solid rgba(59,126,248,0.25)',
-          borderRadius: 18, display: 'flex', flexDirection: 'column',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(59,126,248,0.1)',
-          overflow: 'hidden', animation: 'slideUp 0.25s ease',
-        }}>
+        <div
+          role="dialog"
+          aria-label="Risk Analyst AI Chat"
+          style={{
+            position: 'fixed', bottom: 88, right: 16, zIndex: 998,
+            width: 'min(360px, calc(100vw - 32px))', height: 'min(480px, calc(100vh - 120px))',
+            background: 'var(--surface)', border: '1px solid rgba(59,126,248,0.25)',
+            borderRadius: 18, display: 'flex', flexDirection: 'column',
+            boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(59,126,248,0.1)',
+            overflow: 'hidden', animation: 'slideUp 0.25s ease',
+          }}
+        >
           <div style={{
             padding: '14px 18px', borderBottom: '1px solid var(--border)',
             display: 'flex', alignItems: 'center', gap: 10,
@@ -142,13 +150,19 @@ export default function AIChat() {
                 color: 'var(--text)', outline: 'none', fontFamily: 'inherit',
               }}
             />
-            <button onClick={() => send()} disabled={loading || !input.trim()} style={{
-              width: 36, height: 36, borderRadius: 10, border: 'none',
-              background: input.trim() ? 'linear-gradient(135deg,#3b7ef8,#06b6d4)' : 'var(--surface2)',
-              color: '#fff', cursor: input.trim() ? 'pointer' : 'default',
-              fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0
-            }}>↑</button>
+            <button
+              type="button"
+              aria-label="Send chat message"
+              onClick={() => send()}
+              disabled={loading || !input.trim()}
+              style={{
+                width: 36, height: 36, borderRadius: 10, border: 'none',
+                background: input.trim() ? 'linear-gradient(135deg,#3b7ef8,#06b6d4)' : 'var(--surface2)',
+                color: '#fff', cursor: input.trim() ? 'pointer' : 'default',
+                fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >↑</button>
           </div>
         </div>
       )}

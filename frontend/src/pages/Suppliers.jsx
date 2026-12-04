@@ -198,7 +198,7 @@ export default function Suppliers() {
         </div>
 
         {/* Exposure summary cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        <div className="sg-stats-4">
           {[
             { label: 'High-Risk Exposure', value: `${exposure?.exposure_score ?? 0}%`, sub: 'of total spend', color: RISK_COLOR.high },
             { label: 'Total Spend Mapped', value: `${exposure?.total_spend_share ?? 0}%`, sub: `${suppliers.length} suppliers`, color: 'var(--blue)' },
@@ -216,7 +216,7 @@ export default function Suppliers() {
         </div>
 
         {/* Forms: Add Supplier + CSV Import */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div className="sg-grid-2">
           <form onSubmit={handleAddSupplier} style={card}>
             <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 12 }}>
               ADD SUPPLIER
@@ -333,7 +333,7 @@ export default function Suppliers() {
         </div>
 
         {/* Routes Form + Table */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: 16 }}>
+        <div className="sg-grid-2">
           <form onSubmit={handleAddRoute} style={card}>
             <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 12 }}>
               ADD SHIPPING ROUTE

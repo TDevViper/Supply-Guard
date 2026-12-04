@@ -27,7 +27,7 @@ def test_news_schema_and_limit_validation(disable_ollama):
         assert len(items) == 10
         for item in items:
             assert set(item.keys()) == {
-                "id", "title", "country", "risk", "category", "time", "source",
+                "id", "title", "country", "risk", "category", "time", "source", "url",
                 "method", "explanation", "cluster_id", "source_count",
             }
             assert isinstance(item["explanation"], str) and len(item["explanation"]) > 0
@@ -38,6 +38,14 @@ def test_news_schema_and_limit_validation(disable_ollama):
 
         assert client.get("/api/news?limit=0").status_code == 422
         assert client.get("/api/news?limit=-1").status_code == 422
+
+
+def test_sse_stream_endpoint(disable_ollama):
+    with TestClient(app) as client:
+        res = client.get("/api/stream?once=1")
+        assert res.status_code == 200
+        assert res.headers["content-type"].startswith("text/event-stream")
+        assert "event: connected" in res.text
 
 
 def test_risk_schema_and_limit_validation(disable_ollama):

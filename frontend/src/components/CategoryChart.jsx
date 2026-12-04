@@ -1,13 +1,7 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { RISK_COLOR } from '../constants'
+import { RISK_COLOR, buildCategoryData } from '../constants'
 
-/** Real breakdown of the current feed: events per category, stacked by risk level. */
-export function buildCategoryData(news) {
-  const base = { weather: 0, war: 0, transport: 0, politics: 0 }
-  const rows = Object.fromEntries(Object.keys(base).map(c => [c, { name: c, high: 0, medium: 0, low: 0 }]))
-  news.forEach(n => { (rows[n.category] ||= { name: n.category, high: 0, medium: 0, low: 0 })[n.risk]++ })
-  return Object.values(rows)
-}
+export { buildCategoryData }
 
 export default function CategoryChart({ data }) {
   return (

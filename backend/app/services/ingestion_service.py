@@ -1,6 +1,8 @@
 """Background headline ingestion & deduplicated SQLite storage."""
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import threading
 
@@ -15,6 +17,32 @@ DEFAULT_FETCH_INTERVAL = 300
 _ingest_lock = threading.Lock()
 _stop_event = threading.Event()
 _worker_thread: threading.Thread | None = None
+_sub_lock = threading.Lock()
+_subscribers: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
+
+
+def subscribe_updates(loop: asyncio.AbstractEventLoop) -> asyncio.Queue:
+    q: asyncio.Queue = asyncio.Queue(maxsize=32)
+    with _sub_lock:
+        _subscribers.append((loop, q))
+    return q
+
+
+def unsubscribe_updates(q: asyncio.Queue) -> None:
+    with _sub_lock:
+        _subscribers[:] = [(lp, sub_q) for lp, sub_q in _subscribers if sub_q is not q]
+
+
+def notify_updates(payload: dict) -> None:
+    msg = json.dumps(payload)
+    with _sub_lock:
+        subs = list(_subscribers)
+    for loop, q in subs:
+        try:
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(lambda qq=q, m=msg: qq.put_nowait(m) if not qq.full() else None)
+        except RuntimeError:
+            pass
 
 
 def _ingest_limit() -> int:
@@ -128,6 +156,7 @@ def run_fetch_cycle(limit: int | None = None, headlines: list[dict] | None = Non
                     inserted += 1
 
         if inserted > 0:
+            notify_updates({"inserted": inserted, "at": now})
             try:
                 from app.services.alert_service import evaluate_alerts
                 evaluate_alerts(since=now)

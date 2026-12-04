@@ -147,7 +147,7 @@ export default function Alerts() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 16 }}>
+        <div className="sg-grid-2">
           <form onSubmit={handleCreate} style={card}>
             <div style={{ fontSize: 10, fontFamily: 'Space Mono,monospace', color: 'var(--muted)', letterSpacing: 2, marginBottom: 12 }}>
               CREATE ALERT RULE
